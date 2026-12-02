@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
-import Logo from '../../components/Logo.jsx'
+import AdminHeader from './AdminHeader.jsx'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -228,20 +228,7 @@ export default function AdminDashboard() {
       </Helmet>
 
       <div className="min-h-screen bg-[#08080b] text-white">
-        <header className="border-b border-white/10">
-          <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-            <Logo className="w-28" />
-            <div className="flex items-center gap-4">
-              {admin && <span className="text-white/40 text-sm">{admin.email}</span>}
-              <button
-                onClick={logout}
-                className="text-sm text-white/60 hover:text-white border border-white/10 hover:border-white/30 rounded-lg px-3 py-1.5 transition-colors"
-              >
-                Log out
-              </button>
-            </div>
-          </div>
-        </header>
+        <AdminHeader email={admin?.email} />
 
         <main className="max-w-5xl mx-auto px-6 py-10">
           <div className="mb-8">

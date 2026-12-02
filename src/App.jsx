@@ -7,6 +7,10 @@ import SubmitArtistHeat from './pages/SubmitArtistHeat.jsx'
 import SubmitGenius from './pages/SubmitGenius.jsx'
 import AdminLogin from './pages/admin/AdminLogin.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
+import AdminBlog from './pages/admin/AdminBlog.jsx'
+import AdminBlogEditor from './pages/admin/AdminBlogEditor.jsx'
+import Blog from './pages/Blog.jsx'
+import BlogPost from './pages/BlogPost.jsx'
 
 export default function App() {
   return (
@@ -17,8 +21,13 @@ export default function App() {
       <Route path="/submit-cry808" element={<SubmitCry808 />} />
       <Route path="/submit-artistheat" element={<SubmitArtistHeat />} />
       <Route path="/submit-genius" element={<SubmitGenius />} />
+      <Route path="/blog" element={<Blog />} />
+      <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
+      <Route path="/admin/blog" element={<AdminBlog />} />
+      <Route path="/admin/blog/new" element={<AdminBlogEditor />} />
+      <Route path="/admin/blog/:id" element={<AdminBlogEditor />} />
     </Routes>
   )
 }
