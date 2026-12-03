@@ -5,6 +5,7 @@ import Contact from './pages/Contact.jsx'
 import SubmitCry808 from './pages/SubmitCry808.jsx'
 import SubmitArtistHeat from './pages/SubmitArtistHeat.jsx'
 import SubmitGenius from './pages/SubmitGenius.jsx'
+import SubmitDoubleFeature from './pages/SubmitDoubleFeature.jsx'
 import AdminLogin from './pages/admin/AdminLogin.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import AdminBlog from './pages/admin/AdminBlog.jsx'
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="/submit-cry808" element={<SubmitCry808 />} />
       <Route path="/submit-artistheat" element={<SubmitArtistHeat />} />
       <Route path="/submit-genius" element={<SubmitGenius />} />
+      <Route path="/submit-double-feature" element={<SubmitDoubleFeature />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/admin/login" element={<AdminLogin />} />
