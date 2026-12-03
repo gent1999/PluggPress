@@ -26,7 +26,7 @@ const BLOG_TITLE = 'Blog — PluggPress'
 const BLOG_DESCRIPTION =
   'Music promotion tips, Genius and playlist guides, and guest posts from the PluggPress network — Cry808, ArtistHeat and 2K Overalls.'
 // The public pages of the app (src/App.jsx), for sitemap.xml.
-const STATIC_PAGES = ['/', '/about', '/contact', '/submit-cry808', '/submit-artistheat', '/submit-genius', '/submit-double-feature', '/blog']
+const STATIC_PAGES = ['/', '/about', '/contact', '/submit-cry808', '/submit-artistheat', '/submit-genius', '/blog']
 
 export const escapeHtml = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])

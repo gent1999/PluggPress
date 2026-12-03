@@ -140,29 +140,6 @@ const SERVICES = [
   },
 ]
 
-// Double Feature Bundle: one form + one $10 payment -> one Cry808 article and
-// one ArtistHeat article. Same card design, both site previews.
-const BUNDLE = {
-  name: 'Double Feature',
-  badge: 'Bundle',
-  domain: 'cry808.com + artistheat.com',
-  description: 'One article on Cry808 and one on ArtistHeat. Submit once, pay once.',
-  images: [
-    { src: cry808Home, alt: 'Cry808 home page' },
-    { src: artistHeatHome, alt: 'ArtistHeat home page' },
-  ],
-  links: [
-    { label: 'Cry808', url: 'https://cry808.com' },
-    { label: 'ArtistHeat', url: 'https://artistheat.com' },
-  ],
-  accentClass: 'bg-gradient-to-r from-purple-500 to-red-500',
-  accentTextClass: 'text-amber-400',
-  glowClass: 'bg-amber-400',
-  borderColor: 'amber',
-  buyNowPath: '/submit-double-feature',
-  buyNowLabel: 'Buy Now: $10',
-}
-
 export default function Home() {
   return (
     <>
@@ -191,7 +168,6 @@ export default function Home() {
               {SERVICES.map((s) => (
                 <ServiceCard key={s.name} {...s} />
               ))}
-              <ServiceCard {...BUNDLE} className="sm:col-span-2" />
             </div>
           </section>
         </div>

@@ -158,7 +158,7 @@ export default function SubmitDoubleFeature() {
       <div className="min-h-screen bg-zinc-950 text-white flex flex-col">
         <Helmet>
           <title>Double Feature Confirmed — PluggPress</title>
-          <meta name="robots" content="noindex" />
+          <meta name="robots" content="noindex, nofollow" />
         </Helmet>
         <Navbar />
         <div className="flex-1 flex items-center justify-center px-6 py-20">
@@ -188,7 +188,8 @@ export default function SubmitDoubleFeature() {
       <Helmet>
         <title>Double Feature Bundle: Cry808 + ArtistHeat — PluggPress</title>
         <meta name="description" content="Get a dedicated article on Cry808 and on ArtistHeat with one form and one $10 payment, handled securely through Stripe." />
-        <link rel="canonical" href="https://pluggpress.com/submit-double-feature" />
+        {/* Unlisted product: reachable only by its direct URL, kept out of search engines. */}
+        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <Navbar />
 
