@@ -10,6 +10,9 @@ import AdminLogin from './pages/admin/AdminLogin.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import AdminBlog from './pages/admin/AdminBlog.jsx'
 import AdminBlogEditor from './pages/admin/AdminBlogEditor.jsx'
+import FinanceOverview from './pages/admin/finance/FinanceOverview.jsx'
+import FinanceTransactions from './pages/admin/finance/FinanceTransactions.jsx'
+import FinanceSources from './pages/admin/finance/FinanceSources.jsx'
 import Blog from './pages/Blog.jsx'
 import BlogPost from './pages/BlogPost.jsx'
 
@@ -30,6 +33,9 @@ export default function App() {
       <Route path="/admin/blog" element={<AdminBlog />} />
       <Route path="/admin/blog/new" element={<AdminBlogEditor />} />
       <Route path="/admin/blog/:id" element={<AdminBlogEditor />} />
+      <Route path="/admin/finance" element={<FinanceOverview />} />
+      <Route path="/admin/finance/transactions" element={<FinanceTransactions />} />
+      <Route path="/admin/finance/sources" element={<FinanceSources />} />
     </Routes>
   )
 }
