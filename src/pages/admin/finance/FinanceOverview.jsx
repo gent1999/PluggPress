@@ -9,7 +9,9 @@ const KIND = {
   income: { sign: '+', color: 'text-emerald-400' },
   expense: { sign: '−', color: 'text-red-400' },
   payout: { sign: '', color: 'text-purple-400' },
+  acquisition: { sign: '−', color: 'text-slate-300' },
 }
+const kindOf = (t) => (t.kind === 'expense' && t.category === 'acquisition' ? 'acquisition' : t.kind)
 
 function Kpi({ label, value, tone = 'text-white', primary = false }) {
   return (
@@ -23,10 +25,17 @@ function Kpi({ label, value, tone = 'text-white', primary = false }) {
 const signed = (n) => `${+n < 0 ? '−' : ''}${money(Math.abs(n))}`
 const tone = (n) => (+n >= 0 ? 'text-emerald-400' : 'text-red-400')
 
-// Revenue (net) vs expenses per month; hover a month for its numbers.
-function MonthlyChart({ data, range, years, onRange }) {
+// Acquisitions (buying a site/brand) are not a series: one big purchase would
+// flatten every normal month. Each is a faded dashed vertical line with a hollow
+// "ghost" point at the top; the Y scale uses revenue + operating expenses only.
+const ACQ = '#94a3b8' // slate-400, drawn faded
+const ymdLabel = (ymd) =>
+  new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+
+// Revenue (net) vs operating expenses per month; hover a month for its numbers.
+function MonthlyChart({ data, acquisitions = [], range, years, onRange }) {
   const [hovered, setHovered] = useState(null)
-  const W = 640, H = 220, L = 56, R = 12, T = 16, B = 28
+  const W = 640, H = 232, L = 56, R = 12, T = 28, B = 28
   const pw = W - L - R, ph = H - T - B
   const max = Math.max(1, ...data.flatMap((m) => [m.revenue, m.expenses]))
   const div = Math.max(data.length - 1, 1)
@@ -34,6 +43,7 @@ function MonthlyChart({ data, range, years, onRange }) {
   const path = (p) => p.map(([x, y], i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' ')
   const rev = pts('revenue')
   const exp = pts('expenses')
+  const acqByMonth = acquisitions.reduce((m, a) => ({ ...m, [a.month]: [...(m[a.month] || []), a] }), {})
 
   return (
     <Panel
@@ -55,9 +65,16 @@ function MonthlyChart({ data, range, years, onRange }) {
         <p className="px-4 py-10 text-center text-sm text-white/30">Loading…</p>
       ) : (
         <div className="relative px-3 pt-4 pb-3">
-          <div className="mb-2 flex gap-4 px-1 text-[11px] text-white/40">
+          <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 px-1 text-[11px] text-white/40">
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />Revenue</span>
             <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-red-400/80" />Expenses</span>
+            <span className="flex items-center gap-1.5">
+              <svg width="12" height="12" aria-hidden="true">
+                <line x1="6" y1="5" x2="6" y2="12" stroke={ACQ} strokeOpacity=".55" strokeDasharray="2 2" />
+                <circle cx="6" cy="4" r="3" fill="#08080b" stroke={ACQ} strokeOpacity=".8" strokeWidth="1.25" />
+              </svg>
+              Acquisition
+            </span>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" role="img" aria-label="Revenue and expenses by month">
             <defs>
@@ -80,6 +97,15 @@ function MonthlyChart({ data, range, years, onRange }) {
                 </g>
               )
             })}
+            {data.map((m, i) => acqByMonth[m.month] && (
+              <g key={`acq-${m.month}`} opacity={hovered === i ? 1 : 0.75}>
+                <line x1={rev[i][0]} x2={rev[i][0]} y1={T - 6} y2={H - B} stroke={ACQ} strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="4 4" />
+                {/* Just above the plot's top edge, so it never sits on a data point. */}
+                <circle cx={rev[i][0]} cy={T - 12} r="5.5" fill="#08080b" stroke={ACQ} strokeOpacity=".8" strokeWidth="1.5">
+                  <title>{acqByMonth[m.month].map((a) => `Acquisition: ${money(a.amount)} · ${a.name} · ${ymdLabel(a.date)}`).join('\n')}</title>
+                </circle>
+              </g>
+            ))}
             <path d={`${path(rev)} L ${rev.at(-1)[0]} ${H - B} L ${rev[0][0]} ${H - B} Z`} fill="url(#ppFinArea)" />
             <path d={path(exp)} fill="none" stroke="#f87171" strokeWidth="1.5" strokeDasharray="3 3" />
             <path d={path(rev)} fill="none" stroke="url(#ppFinLine)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -101,12 +127,18 @@ function MonthlyChart({ data, range, years, onRange }) {
           </svg>
           {hovered !== null && (
             <div
-              className="pointer-events-none absolute top-2 border border-white/10 rounded-lg bg-[#0d0d12]/95 px-3 py-2 text-xs shadow-xl"
+              className="pointer-events-none absolute top-2 z-10 whitespace-nowrap border border-white/10 rounded-lg bg-[#0d0d12]/95 px-3 py-2 text-xs shadow-xl"
               style={{ left: `${(rev[hovered][0] / W) * 100}%`, transform: 'translateX(-50%)' }}
             >
               <div className="text-white/50">{data[hovered].label} {data[hovered].year}</div>
               <div className="font-semibold text-emerald-400">{money(data[hovered].revenue)} revenue</div>
               <div className="text-red-400">{money(data[hovered].expenses)} expenses</div>
+              {(acqByMonth[data[hovered].month] || []).map((a) => (
+                <div key={`${a.business}-${a.id}`} className="mt-1.5 border-t border-white/10 pt-1.5">
+                  <div className="font-semibold text-slate-300">{money(a.amount)} acquisition</div>
+                  <div className="text-white/50">{a.name}{a.vendor ? ` (${a.vendor})` : ''} · {ymdLabel(a.date)}</div>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -126,9 +158,10 @@ function ByBusiness({ rows, onPick }) {
               <span className="font-semibold">{b.label}</span>
               <span className={`font-extrabold ${tone(b.profit)}`}>{signed(b.profit)}</span>
             </div>
-            <div className="flex gap-4 text-xs text-white/40">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/40">
               <span>Net <span className="text-emerald-400">{money(b.netRevenue)}</span></span>
               <span>Expenses <span className="text-red-400">{money(b.expenses)}</span></span>
+              {b.acquisitions > 0 && <span>Acquisitions <span className="text-slate-300">{money(b.acquisitions)}</span></span>}
             </div>
           </button>
         ))}
@@ -277,14 +310,19 @@ export default function FinanceOverview() {
               </span>
             </div>
           )}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="col-span-2 lg:col-span-1">
+          {/* Two rows of three: six cards in one row leave no room for a large profit figure. */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="col-span-2 sm:col-span-1">
               <Kpi label="Lifetime profit" value={signed(summary.lifetimeProfit)} tone={tone(summary.lifetimeProfit)} primary />
             </div>
             <Kpi label="Gross income" value={money(summary.totalGrossRevenue)} />
             <Kpi label="Net revenue" value={money(summary.totalNetRevenue)} tone="text-emerald-400" />
-            <Kpi label="Expenses" value={money(summary.totalExpenses)} tone="text-red-400" />
-            <Kpi label="This month" value={signed(summary.currentMonthProfit)} tone={tone(summary.currentMonthProfit)} />
+            {/* Lifetime profit includes acquisitions; "Expenses" is operating expenses only. */}
+            <Kpi label="Expenses" value={money(summary.operatingExpenses)} tone="text-red-400" />
+            <Kpi label="Acquisitions" value={money(summary.acquisitions)} tone="text-slate-300" />
+            <div className="col-span-2 sm:col-span-1">
+              <Kpi label="This month" value={signed(summary.currentMonthProfit)} tone={tone(summary.currentMonthProfit)} />
+            </div>
           </div>
           <p className="text-xs text-white/30">
             This month: {money(summary.currentMonthRevenue)} net income (last month {money(summary.lastMonthRevenue)}), minus{' '}
@@ -294,7 +332,7 @@ export default function FinanceOverview() {
           {!business && summary.byBusiness?.length > 1 && <ByBusiness rows={summary.byBusiness} onPick={setBusiness} />}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <MonthlyChart data={trend.trend} range={range} years={trend.availableYears} onRange={setRange} />
+            <MonthlyChart data={trend.trend} acquisitions={trend.acquisitions || []} range={range} years={trend.availableYears} onRange={setRange} />
             <RevenueBySource sources={sources} />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -312,8 +350,8 @@ export default function FinanceOverview() {
                     <span className="w-24 shrink-0 text-xs text-white/40">{shortDate(t.date)}</span>
                     <span className="hidden sm:block w-36 shrink-0 truncate text-white/60">{t.source_name}</span>
                     <span className="flex-1 truncate"><BusinessBadge business={t.business} className="mr-1.5" />{t.description}</span>
-                    <span className={`shrink-0 font-semibold ${KIND[t.kind].color}`}>
-                      {KIND[t.kind].sign}{money(Math.abs(t.amount))}
+                    <span className={`shrink-0 font-semibold ${KIND[kindOf(t)].color}`}>
+                      {KIND[kindOf(t)].sign}{money(Math.abs(t.amount))}
                     </span>
                   </div>
                 ))}

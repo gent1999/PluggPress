@@ -9,12 +9,14 @@ const TABS = [
   { key: 'income', label: 'Income' },
   { key: 'expense', label: 'Expenses' },
   { key: 'payout', label: 'Payouts' },
+  { key: 'acquisition', label: 'Acquisitions' },
 ]
 
 const KIND = {
   income: { badge: 'text-emerald-400 border-emerald-400/30', amount: 'text-emerald-400', sign: '+' },
   expense: { badge: 'text-red-400 border-red-400/30', amount: 'text-red-400', sign: '−' },
   payout: { badge: 'text-purple-400 border-purple-400/30', amount: 'text-purple-400', sign: '' },
+  acquisition: { badge: 'text-slate-300 border-slate-300/30 border-dashed', amount: 'text-slate-300', sign: '−' },
 }
 
 const statusOf = (r) => {
@@ -43,7 +45,10 @@ export default function FinanceTransactions() {
     const token = adminToken()
     if (!token) return
     setLoading(true)
-    Promise.all([financeApi.transactions(token, { ...filters, type: tab, business }), financeApi.sources(token)])
+    // "Expenses" = operating expenses; "Acquisitions" = expenses classified as acquisition.
+    const kind = tab === 'acquisition' ? { type: 'expense', category: 'acquisition' }
+      : tab === 'expense' ? { type: 'expense', exclude_category: 'acquisition' } : { type: tab }
+    Promise.all([financeApi.transactions(token, { ...filters, ...kind, business }), financeApi.sources(token)])
       .then(([tx, src]) => {
         setRows(tx.transactions)
         setSources(src.sources)
@@ -59,11 +64,12 @@ export default function FinanceTransactions() {
   const totals = rows.reduce(
     (acc, r) => {
       if (r.kind === 'income' && r.payment_status !== 'cancelled') acc.income += +r.amount
-      if (r.kind === 'expense') acc.expense += Math.abs(+r.amount)
+      if (r.kind === 'expense' && r.category === 'acquisition') acc.acquisition += Math.abs(+r.amount)
+      else if (r.kind === 'expense') acc.expense += Math.abs(+r.amount)
       if (r.kind === 'payout') acc.payout += +r.amount
       return acc
     },
-    { income: 0, expense: 0, payout: 0 }
+    { income: 0, expense: 0, payout: 0, acquisition: 0 }
   )
 
   const remove = async (r) => {
@@ -91,10 +97,11 @@ export default function FinanceTransactions() {
     >
       <ErrorNote>{error}</ErrorNote>
 
-      <div className="grid grid-cols-3 gap-3 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
           ['Income', totals.income, 'text-emerald-400'],
           ['Expenses', totals.expense, 'text-red-400'],
+          ['Acquisitions', totals.acquisition, 'text-slate-300'],
           ['Payouts', totals.payout, 'text-purple-400'],
         ].map(([name, value, color]) => (
           <div key={name} className="border border-white/10 rounded-xl p-3 sm:p-4 bg-white/[0.02]">
@@ -164,7 +171,8 @@ export default function FinanceTransactions() {
             <tbody className="divide-y divide-white/5">
               {rows.map((r) => {
                 const key = `${r.kind}-${r.id}`
-                const k = KIND[r.kind]
+                const kindKey = r.kind === 'expense' && r.category === 'acquisition' ? 'acquisition' : r.kind
+                const k = KIND[kindKey]
                 const open = expanded === key
                 return (
                   <Fragment key={key}>
@@ -174,7 +182,7 @@ export default function FinanceTransactions() {
                     >
                       <td className="px-3 py-2.5 whitespace-nowrap text-white/50">{shortDate(r.date)}</td>
                       <td className="hidden sm:table-cell px-3 py-2.5">
-                        <span className={`rounded-full border px-2 py-0.5 text-xs capitalize ${k.badge}`}>{r.kind}</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-xs capitalize ${k.badge}`}>{kindKey}</span>
                       </td>
                       <td className="hidden sm:table-cell px-3 py-2.5 whitespace-nowrap">
                         {r.source_name} <BusinessBadge business={r.business} className="ml-1" />

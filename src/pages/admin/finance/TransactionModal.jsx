@@ -6,7 +6,8 @@ import { inputClass, primaryButton, secondaryButton } from './FinanceLayout.jsx'
 const PAYMENT_STATUS = ['pending', 'paid', 'cancelled']
 const PAYOUT_STATUS = ['not_ready', 'ready_for_payout', 'paid_out']
 const EXPENSE_PAYMENT = ['paid', 'pending']
-const CATEGORIES = ['domain', 'hosting', 'software', 'ads', 'other']
+// 'acquisition' = buying a site/brand: in lifetime totals, kept apart from operating expenses.
+const CATEGORIES = ['domain', 'hosting', 'software', 'ads', 'other', 'acquisition']
 const CYCLES = ['one_time', 'monthly', 'yearly']
 const SOLD_OPTIONS = ['Genius submission', 'Cry808 article', 'ArtistHeat article']
 const OTHER = '__other__'
