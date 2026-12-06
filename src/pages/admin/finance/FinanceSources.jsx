@@ -60,7 +60,7 @@ function SourceModal({ data: initial, onClose, onSaved, onUnauthorized }) {
         <div className="space-y-3 px-5 py-4">
           <label className="block">
             <span className="block text-xs text-white/50 mb-1">Name</span>
-            <input className={inputClass} placeholder="Genius Submissions, Sponsorships…" value={data.name} onChange={(e) => set({ name: e.target.value })} />
+            <input className={inputClass} placeholder="Fiverr, pluggpress.com…" value={data.name} onChange={(e) => set({ name: e.target.value })} />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block"><span className="block text-xs text-white/50 mb-1">Type</span>{sel('type', TYPES)}</label>

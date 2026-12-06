@@ -8,6 +8,8 @@ const PAYOUT_STATUS = ['not_ready', 'ready_for_payout', 'paid_out']
 const EXPENSE_PAYMENT = ['paid', 'pending']
 const CATEGORIES = ['domain', 'hosting', 'software', 'ads', 'other']
 const CYCLES = ['one_time', 'monthly', 'yearly']
+const SOLD_OPTIONS = ['Genius submission', 'Cry808 article', 'ArtistHeat article']
+const OTHER = '__other__'
 
 const today = () => {
   const d = new Date()
@@ -77,20 +79,38 @@ export default function TransactionModal({ mode, kind: initialKind, data: initia
   const [data, setData] = useState(initialData || blank(initialKind))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // "What was sold": one of SOLD_OPTIONS, or Other with free text (kept in data.title).
+  const [soldChoice, setSoldChoice] = useState(() => {
+    const t = initialData?.title || ''
+    if (!t) return ''
+    return SOLD_OPTIONS.includes(t) ? t : OTHER
+  })
 
   const set = (patch) => setData((d) => ({ ...d, ...patch }))
   const switchKind = (k) => {
     setKind(k)
     setData(blank(k))
+    setSoldChoice('')
     setError('')
   }
 
   // Picking a source fills in its default price and fee.
+  // Typing the gross recalculates the fee from the selected source (e.g. Fiverr's 20%)
+  // and clears Net so it follows gross minus fee. Both stay editable afterwards.
+  const setGross = (value) => {
+    const src = sources.find((s) => String(s.id) === String(data.source_id))
+    const gross = +value || 0
+    if (!src || src.fee_type === 'none') return set({ gross_amount: value, net_amount: '' })
+    const fee = src.fee_type === 'percentage' ? (gross * (+src.fee_value || 0)) / 100 : Math.min(gross, +src.fee_value || 0)
+    set({ gross_amount: value, fee_amount: gross ? fee.toFixed(2) : '', net_amount: '' })
+  }
+
   const pickSource = (sourceId) => {
     const src = sources.find((s) => String(s.id) === String(sourceId))
     if (!src || kind !== 'income') return set({ source_id: sourceId })
-    const gross = +src.default_gross || 0
-    const fee = src.fee_type === 'percentage' ? (gross * (+src.fee_value || 0)) / 100 : src.fee_type === 'fixed' ? +src.fee_value || 0 : 0
+    // No default price on the source: keep the gross already typed, just apply this source's fee.
+    const gross = +src.default_gross || +data.gross_amount || 0
+    const fee = src.fee_type === 'percentage' ? (gross * (+src.fee_value || 0)) / 100 : src.fee_type === 'fixed' ? Math.min(gross, +src.fee_value || 0) : 0
     if (!gross) return set({ source_id: sourceId })
     set({ source_id: sourceId, gross_amount: gross.toFixed(2), fee_amount: fee ? fee.toFixed(2) : '', net_amount: Math.max(0, gross - fee).toFixed(2) })
   }
@@ -162,7 +182,29 @@ export default function TransactionModal({ mode, kind: initialKind, data: initia
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="What was sold">
-                  <input className={inputClass} placeholder="Genius submission, guest post…" value={data.title} onChange={(e) => set({ title: e.target.value })} />
+                  <select
+                    className={inputClass}
+                    value={soldChoice}
+                    onChange={(e) => {
+                      setSoldChoice(e.target.value)
+                      set({ title: e.target.value === OTHER ? '' : e.target.value })
+                    }}
+                  >
+                    <option value="" className="bg-[#111]">Select…</option>
+                    {SOLD_OPTIONS.map((o) => (
+                      <option key={o} value={o} className="bg-[#111]">{o}</option>
+                    ))}
+                    <option value={OTHER} className="bg-[#111]">Other</option>
+                  </select>
+                  {soldChoice === OTHER && (
+                    <input
+                      className={`${inputClass} mt-2`}
+                      placeholder="Type what was sold"
+                      autoFocus
+                      value={data.title}
+                      onChange={(e) => set({ title: e.target.value })}
+                    />
+                  )}
                 </Field>
                 <Field label="Client / artist">
                   <input className={inputClass} placeholder="Name" value={data.client_name} onChange={(e) => set({ client_name: e.target.value })} />
@@ -173,7 +215,7 @@ export default function TransactionModal({ mode, kind: initialKind, data: initia
               </Field>
               <div className="grid grid-cols-3 gap-3">
                 <Field label="Gross ($)">
-                  <input type="number" step="0.01" min="0" className={inputClass} value={data.gross_amount} onChange={(e) => set({ gross_amount: e.target.value })} />
+                  <input type="number" step="0.01" min="0" className={inputClass} value={data.gross_amount} onChange={(e) => setGross(e.target.value)} />
                 </Field>
                 <Field label="Fee ($)">
                   <input type="number" step="0.01" min="0" className={inputClass} value={data.fee_amount} onChange={(e) => set({ fee_amount: e.target.value })} />
