@@ -4,6 +4,16 @@ html, body {
   overflow-x: hidden;
 }
 
+/* Admin panel (pages with .pp-admin): sizes are rem-based, so raising the root
+   size scales the whole admin up a little on big monitors. Media queries keep
+   using the browser's default rem, so breakpoints don't move. */
+@media (min-width: 1680px) {
+  html:has(.pp-admin) { font-size: 17px; }
+}
+@media (min-width: 2240px) {
+  html:has(.pp-admin) { font-size: 18px; }
+}
+
 body {
   font-family: 'Inter', system-ui, sans-serif;
   background-color: #08080b;

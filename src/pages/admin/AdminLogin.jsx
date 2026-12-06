@@ -49,7 +49,7 @@ export default function AdminLogin() {
         <title>Admin Login — PluggPress</title>
       </Helmet>
 
-      <div className="min-h-screen bg-[#08080b] text-white flex items-center justify-center px-6">
+      <div className="pp-admin min-h-screen bg-[#08080b] text-white flex items-center justify-center px-6">
         <div className="max-w-sm w-full">
           <div className="flex justify-center mb-8">
             <Logo className="w-40" />

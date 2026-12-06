@@ -160,7 +160,7 @@ export default function FinanceSources() {
           <p className="text-white/40 text-sm">No sources yet. Add where your money comes from.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
           {sources.map((s) => (
             <div key={s.id} className="border border-white/10 rounded-2xl p-5 bg-white/[0.02] flex flex-col">
               <div className="mb-2 flex items-start justify-between gap-3">

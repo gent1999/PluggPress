@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
-import AdminHeader from '../AdminHeader.jsx'
+import AdminHeader, { ADMIN_CONTAINER } from '../AdminHeader.jsx'
 import { adminEmail, adminToken } from '../adminAuth.js'
 import { BUSINESS_BADGE, BUSINESS_FILTERS, ago, businessLabel, financeApi } from '../../../lib/finance.js'
 
@@ -98,9 +98,9 @@ export default function FinanceLayout({ title, action, onSynced, children }) {
         <title>{`${title} — Finance — PluggPress`}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <div className="min-h-screen bg-[#08080b] text-white">
+      <div className="pp-admin min-h-screen bg-[#08080b] text-white">
         <AdminHeader email={adminEmail()} />
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <main className={`${ADMIN_CONTAINER} py-8 sm:py-10`}>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400 mb-2">Finance</p>

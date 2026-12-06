@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
-import AdminHeader from './AdminHeader.jsx'
+import AdminHeader, { ADMIN_CONTAINER } from './AdminHeader.jsx'
+import useElementWidth from '../../lib/useElementWidth.js'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -22,11 +23,13 @@ function MetricCard({ label, value, meta }) {
 
 function TrafficChart({ monthly }) {
   const [hovered, setHovered] = useState(null)
+  // Drawn at its real width (text stays readable, wide screens get more detail).
+  const [boxRef, boxWidth] = useElementWidth(760)
 
   const values = monthly.map((point) => Math.max(0, +point.visitors || 0))
   const max = Math.max(...values, 1)
-  const chartWidth = 760
-  const chartHeight = 280
+  const chartWidth = Math.max(300, boxWidth)
+  const chartHeight = chartWidth >= 1100 ? 360 : chartWidth >= 700 ? 300 : 240
   const left = 48
   const right = 20
   const top = 20
@@ -44,11 +47,11 @@ function TrafficChart({ monthly }) {
     y: top + plotHeight - ratio * plotHeight,
     value: Math.round(max * ratio),
   }))
-  const labelStep = Math.max(1, Math.ceil(monthly.length / 9))
+  const labelStep = Math.max(1, Math.ceil(monthly.length / Math.max(3, Math.floor(plotWidth / 72))))
 
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full overflow-visible">
+    <div className="relative" ref={boxRef}>
+      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full overflow-visible" style={{ height: chartHeight }}>
         <defs>
           <linearGradient id="pluggTrafficLine" x1="0" x2="1" y1="0" y2="0">
             <stop offset="0%" stopColor="#fbbf24" />
@@ -121,7 +124,7 @@ function SearchTable({ title, rows, firstColumn }) {
           <tbody className="divide-y divide-white/[0.06]">
             {rows.length ? rows.map((row, i) => (
               <tr key={`${row.label}-${i}`} className="hover:bg-white/[0.02] transition-colors">
-                <td className="px-3 py-2 max-w-[200px] truncate text-white/70">{row.label}</td>
+                <td className="px-3 py-2 max-w-[160px] sm:max-w-[220px] xl:max-w-[320px] 2xl:max-w-[420px] truncate text-white/70" title={row.label}>{row.label}</td>
                 <td className="px-3 py-2 text-right font-medium text-amber-400">{num(row.clicks)}</td>
                 <td className="px-3 py-2 text-right text-white/50">{num(row.impressions)}</td>
                 <td className="px-3 py-2 text-right text-purple-300">{row.ctr}%</td>
@@ -227,10 +230,13 @@ export default function AdminDashboard() {
         <title>Admin — PluggPress</title>
       </Helmet>
 
-      <div className="min-h-screen bg-[#08080b] text-white">
+      <div className="pp-admin min-h-screen bg-[#08080b] text-white">
         <AdminHeader email={admin?.email} />
 
-        <main className="max-w-5xl mx-auto px-6 py-10">
+        <main className={`${ADMIN_CONTAINER} py-8 sm:py-10`}>
+          {/* Analytics and Search Console sit side by side on large screens. */}
+          <div className="grid grid-cols-1 2xl:grid-cols-2 gap-x-10">
+          <section className="min-w-0">
           <div className="mb-8">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400 mb-2">Dashboard</p>
             <h1 className="text-2xl font-bold">Analytics</h1>
@@ -245,7 +251,7 @@ export default function AdminDashboard() {
             </div>
           ) : (
             <div className="mb-12">
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <MetricCard label="Live Now" value={num(analytics.realtime)} meta="Active visitors" />
                 <MetricCard
                   label="This Month"
@@ -270,6 +276,9 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          </section>
+
+          <section className="min-w-0">
           <div className="mb-8">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-purple-400 mb-2">Search</p>
             <h2 className="text-2xl font-bold">Search Console</h2>
@@ -290,20 +299,23 @@ export default function AdminDashboard() {
                 <MetricCard label="CTR" value={`${seo.ctr || 0}%`} />
                 <MetricCard label="Avg Position" value={seo.position || 0} />
               </div>
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid lg:grid-cols-2 gap-4">
                 <SearchTable
                   title="Top Keywords"
                   firstColumn="Keyword"
-                  rows={seoQueries.slice(0, 6).map((q) => ({ label: q.query, clicks: q.clicks, impressions: q.impressions, ctr: q.ctr }))}
+                  rows={seoQueries.slice(0, 10).map((q) => ({ label: q.query, clicks: q.clicks, impressions: q.impressions, ctr: q.ctr }))}
                 />
                 <SearchTable
                   title="Top Pages"
                   firstColumn="Page"
-                  rows={seoPages.slice(0, 6).map((p) => ({ label: p.page?.replace(/^https?:\/\/[^/]+/, '') || '/', clicks: p.clicks, impressions: p.impressions, ctr: p.ctr }))}
+                  rows={seoPages.slice(0, 10).map((p) => ({ label: p.page?.replace(/^https?:\/\/[^/]+/, '') || '/', clicks: p.clicks, impressions: p.impressions, ctr: p.ctr }))}
                 />
               </div>
             </div>
           )}
+
+          </section>
+          </div>
 
           <div className="mb-8">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400 mb-2">Inbox</p>
@@ -324,13 +336,13 @@ export default function AdminDashboard() {
               <p className="text-white/40 text-sm">No messages yet.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4 items-start">
               {leads.map((lead) => (
-                <div key={lead.id} className="border border-white/10 rounded-2xl p-5 bg-white/[0.02]">
+                <div key={lead.id} className="min-w-0 border border-white/10 rounded-2xl p-5 bg-white/[0.02]">
                   <div className="flex items-start justify-between gap-4 flex-wrap">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-semibold">{lead.name}</p>
-                      <a href={`mailto:${lead.email}`} className="text-amber-400 text-sm hover:text-amber-300 transition-colors">
+                      <a href={`mailto:${lead.email}`} className="text-amber-400 text-sm hover:text-amber-300 transition-colors break-all">
                         {lead.email}
                       </a>
                       {lead.service && (
@@ -349,7 +361,7 @@ export default function AdminDashboard() {
                       </button>
                     </div>
                   </div>
-                  <p className="mt-3 text-sm text-white/70 whitespace-pre-wrap">{lead.message}</p>
+                  <p className="mt-3 text-sm text-white/70 whitespace-pre-wrap break-words">{lead.message}</p>
                 </div>
               ))}
             </div>

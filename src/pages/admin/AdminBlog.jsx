@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
-import AdminHeader from './AdminHeader.jsx'
+import AdminHeader, { ADMIN_CONTAINER } from './AdminHeader.jsx'
 import { adminEmail, adminToken, useAdminLogout } from './adminAuth.js'
 import { blogApi, formatDate } from '../../lib/blog.js'
 
@@ -43,10 +43,10 @@ export default function AdminBlog() {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <div className="min-h-screen bg-[#08080b] text-white">
+      <div className="pp-admin min-h-screen bg-[#08080b] text-white">
         <AdminHeader email={adminEmail()} />
 
-        <main className="max-w-5xl mx-auto px-6 py-10">
+        <main className={`${ADMIN_CONTAINER} py-8 sm:py-10`}>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400 mb-2">Blog</p>
@@ -78,10 +78,11 @@ export default function AdminBlog() {
               <p className="text-white/40 text-sm">No posts yet. Write your first one.</p>
             </div>
           ) : (
-            <div className="border border-white/10 rounded-2xl divide-y divide-white/10 overflow-hidden">
+            // One column on smaller screens, two side by side on large ones.
+            <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
               {posts.map((post) => (
-                <div key={post.id} className="flex flex-wrap items-center gap-4 p-4 bg-white/[0.02]">
-                  <div className="w-20 h-12 rounded-lg overflow-hidden bg-white/[0.05] shrink-0">
+                <div key={post.id} className="flex flex-wrap items-center gap-4 p-4 border border-white/10 rounded-2xl bg-white/[0.02]">
+                  <div className="w-20 h-12 lg:w-32 lg:h-[4.5rem] rounded-lg overflow-hidden bg-white/[0.05] shrink-0">
                     {post.cover_image_url && <img src={post.cover_image_url} alt="" className="w-full h-full object-cover" />}
                   </div>
                   <div className="flex-1 min-w-[200px]">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
-import AdminHeader from './AdminHeader.jsx'
+import AdminHeader, { ADMIN_CONTAINER } from './AdminHeader.jsx'
 import { adminEmail, adminToken, useAdminLogout } from './adminAuth.js'
 import { blogApi, renderMarkdown } from '../../lib/blog.js'
 
@@ -62,7 +62,10 @@ export default function AdminBlogEditor() {
   const [form, setForm] = useState(EMPTY)
   const [saved, setSaved] = useState(null) // last saved post from the API
   const [slugTouched, setSlugTouched] = useState(false)
-  const [tab, setTab] = useState('write')
+  // 'split' (write + live preview side by side) is the default on wide screens.
+  const [tab, setTab] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1280px)').matches ? 'split' : 'write'
+  )
   const [loading, setLoading] = useState(!isNew)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState({ type: '', text: '' })
@@ -102,7 +105,7 @@ export default function AdminBlogEditor() {
   }
 
   const preview = useMemo(
-    () => (tab === 'preview' ? renderMarkdown(form.content, { sponsored: form.sponsored_links }) : ''),
+    () => (tab !== 'write' ? renderMarkdown(form.content, { sponsored: form.sponsored_links }) : ''),
     [tab, form.content, form.sponsored_links]
   )
 
@@ -177,10 +180,10 @@ export default function AdminBlogEditor() {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <div className="min-h-screen bg-[#08080b] text-white">
+      <div className="pp-admin min-h-screen bg-[#08080b] text-white">
         <AdminHeader email={adminEmail()} />
 
-        <main className="max-w-5xl mx-auto px-6 py-10">
+        <main className={`${ADMIN_CONTAINER} py-8 sm:py-10`}>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               <Link to="/admin/blog" className="text-xs text-white/40 hover:text-white">
@@ -231,7 +234,7 @@ export default function AdminBlogEditor() {
           {loading ? (
             <p className="text-white/40 text-sm">Loading…</p>
           ) : (
-            <div className="grid lg:grid-cols-[1fr_300px] gap-8">
+            <div className="grid lg:grid-cols-[1fr_300px] 2xl:grid-cols-[1fr_360px] gap-8">
               {/* Main column */}
               <div className="space-y-5 min-w-0">
                 <Field label="Title" count={form.title.length} max={300}>
@@ -258,7 +261,7 @@ export default function AdminBlogEditor() {
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <span className="text-xs font-semibold uppercase tracking-wider text-white/50">Article</span>
                     <div className="flex items-center gap-1 text-xs">
-                      {tab === 'write' && (
+                      {tab !== 'preview' && (
                         <>
                           <button type="button" onClick={() => insertAtCursor('\n## ')} className="px-2 py-1 rounded hover:bg-white/10 text-white/60">
                             Heading
@@ -272,28 +275,35 @@ export default function AdminBlogEditor() {
                           <span className="mx-1 text-white/15">|</span>
                         </>
                       )}
-                      {['write', 'preview'].map((t) => (
+                      {['write', 'split', 'preview'].map((t) => (
                         <button
                           key={t}
                           type="button"
                           onClick={() => setTab(t)}
-                          className={`px-2.5 py-1 rounded capitalize ${tab === t ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white'}`}
+                          className={`px-2.5 py-1 rounded capitalize ${t === 'split' ? 'hidden xl:inline-block' : ''} ${tab === t ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white'}`}
                         >
-                          {t}
+                          {t === 'split' ? 'Side by side' : t}
                         </button>
                       ))}
                     </div>
                   </div>
-                  {tab === 'write' ? (
+                  {/* Side by side: editor + live preview (xl+); below xl it behaves like Write. */}
+                  <div className={tab === 'split' ? 'grid xl:grid-cols-2 gap-4' : ''}>
+                  {tab !== 'preview' && (
                     <textarea
                       ref={contentRef}
-                      className={`${input} h-[480px] resize-y font-mono text-[13px] leading-relaxed`}
+                      className={`${input} h-[480px] xl:h-[620px] 2xl:h-[720px] resize-y font-mono text-[13px] leading-relaxed`}
                       value={form.content}
                       onChange={set('content')}
                       placeholder={'Write in Markdown:\n\n## A heading\n\nA paragraph with **bold**, *italic* and a [link](https://cry808.com).\n\n- a list item\n\n![Image description](https://example.com/photo.jpg)'}
                     />
-                  ) : (
-                    <div className="border border-white/10 rounded-lg p-5 min-h-[480px] bg-white/[0.02]">
+                  )}
+                  {tab !== 'write' && (
+                    <div
+                      className={`border border-white/10 rounded-lg p-5 bg-white/[0.02] ${
+                        tab === 'split' ? 'hidden xl:block xl:h-[620px] 2xl:h-[720px] overflow-y-auto' : 'min-h-[480px] xl:min-h-[620px]'
+                      }`}
+                    >
                       {form.content.trim() ? (
                         <div className="blog-content" dangerouslySetInnerHTML={{ __html: preview }} />
                       ) : (
@@ -301,6 +311,7 @@ export default function AdminBlogEditor() {
                       )}
                     </div>
                   )}
+                  </div>
                   <p className="mt-1 text-xs text-white/30">
                     Markdown: ## heading, **bold**, *italic*, [text](link), - list, &gt; quote, ![alt](image link).
                   </p>

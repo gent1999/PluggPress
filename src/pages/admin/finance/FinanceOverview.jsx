@@ -4,6 +4,7 @@ import FinanceLayout, { BusinessBadge, BusinessPicker, ErrorNote, Panel, primary
 import TransactionModal from './TransactionModal.jsx'
 import { adminToken, useAdminLogout } from '../adminAuth.js'
 import { businessLabel, financeApi, money, shortDate } from '../../../lib/finance.js'
+import useElementWidth from '../../../lib/useElementWidth.js'
 
 const KIND = {
   income: { sign: '+', color: 'text-emerald-400' },
@@ -35,7 +36,9 @@ const ymdLabel = (ymd) =>
 // Revenue (net) vs operating expenses per month; hover a month for its numbers.
 function MonthlyChart({ data, acquisitions = [], range, years, onRange }) {
   const [hovered, setHovered] = useState(null)
-  const W = 640, H = 232, L = 56, R = 12, T = 28, B = 28
+  // Drawn at its real width, and taller on big screens (text stays the same size).
+  const [boxRef, boxWidth] = useElementWidth(640)
+  const W = Math.max(300, boxWidth), H = W >= 1000 ? 360 : W >= 700 ? 290 : 232, L = 56, R = 12, T = 28, B = 28
   const pw = W - L - R, ph = H - T - B
   const max = Math.max(1, ...data.flatMap((m) => [m.revenue, m.expenses]))
   const div = Math.max(data.length - 1, 1)
@@ -43,6 +46,8 @@ function MonthlyChart({ data, acquisitions = [], range, years, onRange }) {
   const path = (p) => p.map(([x, y], i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' ')
   const rev = pts('revenue')
   const exp = pts('expenses')
+  // Month labels need ~40px each; on narrow screens show every 2nd/3rd one.
+  const labelStep = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(pw / 40))))
   const acqByMonth = acquisitions.reduce((m, a) => ({ ...m, [a.month]: [...(m[a.month] || []), a] }), {})
 
   return (
@@ -76,7 +81,8 @@ function MonthlyChart({ data, acquisitions = [], range, years, onRange }) {
               Acquisition
             </span>
           </div>
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" role="img" aria-label="Revenue and expenses by month">
+          <div ref={boxRef}>
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" style={{ height: H }} role="img" aria-label="Revenue and expenses by month">
             <defs>
               <linearGradient id="ppFinLine" x1="0" x2="1" y1="0" y2="0">
                 <stop offset="0%" stopColor="#fbbf24" />
@@ -121,10 +127,13 @@ function MonthlyChart({ data, acquisitions = [], range, years, onRange }) {
                   onMouseEnter={() => setHovered(i)}
                   onMouseLeave={() => setHovered(null)}
                 />
-                <text x={x} y={H - 8} textAnchor="middle" fill="rgba(255,255,255,.4)" fontSize="13">{data[i].label}</text>
+                {(data.length - 1 - i) % labelStep === 0 && (
+                  <text x={x} y={H - 8} textAnchor="middle" fill="rgba(255,255,255,.4)" fontSize="13">{data[i].label}</text>
+                )}
               </g>
             ))}
           </svg>
+          </div>
           {hovered !== null && (
             <div
               className="pointer-events-none absolute top-2 z-10 whitespace-nowrap border border-white/10 rounded-lg bg-[#0d0d12]/95 px-3 py-2 text-xs shadow-xl"
@@ -269,7 +278,7 @@ export default function FinanceOverview() {
   const load = useCallback(() => {
     const token = adminToken()
     if (!token) return
-    Promise.all([financeApi.summary(token, business), financeApi.sources(token, business), financeApi.transactions(token, { limit: 8, business })])
+    Promise.all([financeApi.summary(token, business), financeApi.sources(token, business), financeApi.transactions(token, { limit: 10, business })])
       .then(([s, src, tx]) => {
         setSummary(s)
         setSources(src.sources)
@@ -310,8 +319,8 @@ export default function FinanceOverview() {
               </span>
             </div>
           )}
-          {/* Two rows of three: six cards in one row leave no room for a large profit figure. */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {/* Two rows of three on mid-size screens (room for a large profit figure); one row when wide. */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
             <div className="col-span-2 sm:col-span-1">
               <Kpi label="Lifetime profit" value={signed(summary.lifetimeProfit)} tone={tone(summary.lifetimeProfit)} primary />
             </div>
@@ -331,14 +340,18 @@ export default function FinanceOverview() {
 
           {!business && summary.byBusiness?.length > 1 && <ByBusiness rows={summary.byBusiness} onPick={setBusiness} />}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <MonthlyChart data={trend.trend} acquisitions={trend.acquisitions || []} range={range} years={trend.availableYears} onRange={setRange} />
+          {/* Wide screens: left two thirds = chart, then payouts + upcoming costs;
+              right third = revenue by source, then recent activity. */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+            <div className="min-w-0 xl:col-span-2 space-y-4">
+              <MonthlyChart data={trend.trend} acquisitions={trend.acquisitions || []} range={range} years={trend.availableYears} onRange={setRange} />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                <Balances balances={summary.payoutProgressBySource.filter((p) => p.pendingBalance > 0)} />
+                <UpcomingCosts renewals={summary.upcomingRenewals} />
+              </div>
+            </div>
+            <div className="min-w-0 space-y-4">
             <RevenueBySource sources={sources} />
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Balances balances={summary.payoutProgressBySource.filter((p) => p.pendingBalance > 0)} />
-            <UpcomingCosts renewals={summary.upcomingRenewals} />
-          </div>
 
           <Panel title="Recent activity" right={<Link to="/admin/finance/transactions" className="text-xs text-amber-400 hover:text-amber-300">View all →</Link>}>
             {recent.length === 0 ? (
@@ -348,7 +361,7 @@ export default function FinanceOverview() {
                 {recent.map((t) => (
                   <div key={`${t.kind}-${t.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                     <span className="w-24 shrink-0 text-xs text-white/40">{shortDate(t.date)}</span>
-                    <span className="hidden sm:block w-36 shrink-0 truncate text-white/60">{t.source_name}</span>
+                    <span className="hidden sm:block xl:hidden 2xl:block w-28 shrink-0 truncate text-white/60">{t.source_name}</span>
                     <span className="flex-1 truncate"><BusinessBadge business={t.business} className="mr-1.5" />{t.description}</span>
                     <span className={`shrink-0 font-semibold ${KIND[kindOf(t)].color}`}>
                       {KIND[kindOf(t)].sign}{money(Math.abs(t.amount))}
@@ -358,6 +371,8 @@ export default function FinanceOverview() {
               </div>
             )}
           </Panel>
+            </div>
+          </div>
         </div>
       )}
 

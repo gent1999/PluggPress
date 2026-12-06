@@ -163,8 +163,9 @@ export default function FinanceTransactions() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-white/10 text-left text-[11px] uppercase tracking-wider text-white/40">
-                {[['Date'], ['Type', true], ['Source', true], ['Description'], ['Amount'], ['Status', true], ['']].map(([h, wide]) => (
-                  <th key={h} className={`px-3 py-2.5 font-semibold whitespace-nowrap ${wide ? 'hidden sm:table-cell' : ''}`}>{h}</th>
+                {/* show: undefined = always, 'sm' = from small screens up, 'xl' = wide screens only */}
+                {[['Date'], ['Type', 'sm'], ['Source', 'sm'], ['Description'], ['Client / vendor', 'xl'], ['Amount'], ['Status', 'sm'], ['']].map(([h, show]) => (
+                  <th key={h} className={`px-3 py-2.5 font-semibold whitespace-nowrap ${show === 'sm' ? 'hidden sm:table-cell' : show === 'xl' ? 'hidden xl:table-cell' : ''}`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -187,9 +188,12 @@ export default function FinanceTransactions() {
                       <td className="hidden sm:table-cell px-3 py-2.5 whitespace-nowrap">
                         {r.source_name} <BusinessBadge business={r.business} className="ml-1" />
                       </td>
-                      <td className="px-3 py-2.5 max-w-[140px] sm:max-w-[240px] truncate text-white/70">
+                      <td className="px-3 py-2.5 max-w-[140px] sm:max-w-[240px] lg:max-w-[360px] 2xl:max-w-[520px] truncate text-white/70" title={r.description}>
                         <BusinessBadge business={r.business} className="sm:hidden mr-1.5" />
                         {r.description}
+                      </td>
+                      <td className="hidden xl:table-cell px-3 py-2.5 max-w-[220px] 2xl:max-w-[320px] truncate text-white/50">
+                        {r.client_name || r.vendor || '—'}
                       </td>
                       <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${k.amount}`}>{k.sign}{money(Math.abs(r.amount))}</td>
                       <td className="hidden sm:table-cell px-3 py-2.5 whitespace-nowrap text-white/50">{statusOf(r)}</td>
@@ -218,7 +222,7 @@ export default function FinanceTransactions() {
                     </tr>
                     {open && (
                       <tr className="bg-white/[0.02]">
-                        <td colSpan={7} className="px-3 py-3">
+                        <td colSpan={8} className="px-3 py-3">
                           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-white/50">
                             <span className="sm:hidden">{r.source_name} · {statusOf(r)}</span>
                             {isLinked(r) && <span className={BUSINESS_TEXT[r.business] || 'text-sky-300'}>From the {businessLabel(r.business)} finance hub (read-only here)</span>}
