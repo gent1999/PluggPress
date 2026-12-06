@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import AdminHeader from '../AdminHeader.jsx'
 import { adminEmail, adminToken } from '../adminAuth.js'
-import { BUSINESS_FILTERS, ago, businessLabel, financeApi } from '../../../lib/finance.js'
+import { BUSINESS_BADGE, BUSINESS_FILTERS, ago, businessLabel, financeApi } from '../../../lib/finance.js'
 
 const TABS = [
   { to: '/admin/finance', label: 'Overview', end: true },
@@ -61,7 +61,7 @@ function SyncStatus({ onSynced }) {
 export function BusinessBadge({ business, className = '' }) {
   if (!business || business === 'pluggpress') return null
   return (
-    <span className={`inline-block rounded-full border border-fuchsia-400/40 bg-fuchsia-400/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-fuchsia-300 align-middle ${className}`}>
+    <span className={`inline-block rounded-full border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide align-middle ${BUSINESS_BADGE[business] || 'border-sky-400/40 bg-sky-400/10 text-sky-300'} ${className}`}>
       {businessLabel(business)}
     </span>
   )

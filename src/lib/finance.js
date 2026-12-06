@@ -60,11 +60,18 @@ export const label = (s) => String(s || '').replace(/_/g, ' ')
 
 // Linked businesses: rows copied in from another finance hub (Cry808) are read-only here.
 export const HOME_BUSINESS = 'pluggpress'
-export const BUSINESS_LABEL = { pluggpress: 'PluggPress', cry808: 'Cry808' }
+export const BUSINESS_LABEL = { pluggpress: 'PluggPress', cry808: 'Cry808', artistheat: 'ArtistHeat' }
+// Badge colours per linked business (full class names so Tailwind keeps them).
+export const BUSINESS_BADGE = {
+  cry808: 'border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-300',
+  artistheat: 'border-orange-400/40 bg-orange-400/10 text-orange-300',
+}
+export const BUSINESS_TEXT = { cry808: 'text-fuchsia-300', artistheat: 'text-orange-300' }
 export const BUSINESS_FILTERS = [
   { key: '', label: 'All' },
   { key: 'pluggpress', label: 'PluggPress' },
   { key: 'cry808', label: 'Cry808' },
+  { key: 'artistheat', label: 'ArtistHeat' },
 ]
 export const businessLabel = (key) => BUSINESS_LABEL[key] || key
 export const isLinked = (row) => !!row?.business && row.business !== HOME_BUSINESS

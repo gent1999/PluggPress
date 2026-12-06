@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import FinanceLayout, { BusinessBadge, BusinessPicker, ErrorNote, inputClass, primaryButton } from './FinanceLayout.jsx'
 import TransactionModal, { editDataFromTransaction } from './TransactionModal.jsx'
 import { adminToken, useAdminLogout } from '../adminAuth.js'
-import { businessLabel, financeApi, isLinked, label, money, shortDate } from '../../../lib/finance.js'
+import { BUSINESS_TEXT, businessLabel, financeApi, isLinked, label, money, shortDate } from '../../../lib/finance.js'
 
 const TABS = [
   { key: '', label: 'All' },
@@ -213,7 +213,7 @@ export default function FinanceTransactions() {
                         <td colSpan={7} className="px-3 py-3">
                           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-white/50">
                             <span className="sm:hidden">{r.source_name} · {statusOf(r)}</span>
-                            {isLinked(r) && <span className="text-fuchsia-300">From the {businessLabel(r.business)} finance hub (read-only here)</span>}
+                            {isLinked(r) && <span className={BUSINESS_TEXT[r.business] || 'text-sky-300'}>From the {businessLabel(r.business)} finance hub (read-only here)</span>}
                             <span>Gross <span className="text-white">{money(r.gross_amount)}</span></span>
                             <span>Fee <span className="text-red-400">{money(r.fee_amount)}</span></span>
                             <span>Net <span className="text-emerald-400">{money(r.net_amount)}</span></span>
