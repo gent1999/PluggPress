@@ -69,7 +69,7 @@ export function BusinessBadge({ business, className = '' }) {
 
 export function BusinessPicker({ value, onChange }) {
   return (
-    <div className="flex gap-1 border border-white/10 rounded-lg p-1" role="group" aria-label="Business">
+    <div className="flex flex-wrap gap-1 border border-white/10 rounded-lg p-1" role="group" aria-label="Business">
       {BUSINESS_FILTERS.map((b) => (
         <button
           key={b.key}

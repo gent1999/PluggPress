@@ -151,9 +151,9 @@ function MonthlyChart({ data, acquisitions = [], range, years, onRange }) {
 function ByBusiness({ rows, onPick }) {
   return (
     <Panel title="By business">
-      <div className={`grid grid-cols-1 ${rows.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} divide-y sm:divide-y-0 sm:divide-x divide-white/5`}>
+      <div className={`grid grid-cols-1 ${rows.length >= 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : rows.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-px bg-white/5`}>
         {rows.map((b) => (
-          <button key={b.business} onClick={() => onPick(b.business)} className="px-4 py-3 text-left hover:bg-white/[0.03] transition-colors">
+          <button key={b.business} onClick={() => onPick(b.business)} className="bg-[#0b0b0e] px-4 py-3 text-left hover:bg-[#121216] transition-colors">
             <div className="mb-1 flex items-center justify-between gap-3">
               <span className="font-semibold">{b.label}</span>
               <span className={`font-extrabold ${tone(b.profit)}`}>{signed(b.profit)}</span>
@@ -306,7 +306,7 @@ export default function FinanceOverview() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <BusinessPicker value={business} onChange={setBusiness} />
               <span className="text-xs text-white/30">
-                {business ? `Showing ${businessLabel(business)} only` : `Everything PluggPress owns, including ${summary.byBusiness.filter((b) => b.business !== 'pluggpress').map((b) => b.label).join(' and ')}`}
+                {business ? `Showing ${businessLabel(business)} only` : `Everything PluggPress owns, including ${new Intl.ListFormat('en', { type: 'conjunction' }).format(summary.byBusiness.filter((b) => b.business !== 'pluggpress').map((b) => b.label))}`}
               </span>
             </div>
           )}
