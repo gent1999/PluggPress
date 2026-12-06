@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import AdminHeader from '../AdminHeader.jsx'
 import { adminEmail, adminToken } from '../adminAuth.js'
+import { BUSINESS_FILTERS, ago, businessLabel, financeApi } from '../../../lib/finance.js'
 
 const TABS = [
   { to: '/admin/finance', label: 'Overview', end: true },
@@ -15,8 +16,77 @@ const tabClass = ({ isActive }) =>
     isActive ? 'bg-amber-400 text-black font-semibold' : 'text-white/50 hover:text-white'
   }`
 
+// Linked hubs (Cry808): synced when a finance page opens and every minute on the
+// server. `onSynced` lets the page reload when the sync brought in changes.
+function SyncStatus({ onSynced }) {
+  const [links, setLinks] = useState([])
+  const [busy, setBusy] = useState(false)
+  const synced = useRef(onSynced)
+  synced.current = onSynced
+
+  const run = useCallback(() => {
+    const token = adminToken()
+    if (!token) return
+    setBusy(true)
+    financeApi
+      .sync(token)
+      .then((d) => {
+        const configured = d.links.filter((l) => l.configured)
+        setLinks(configured)
+        if (configured.some((l) => l.lastResult && (l.lastResult.added_or_updated || l.lastResult.removed))) synced.current?.()
+      })
+      .catch(() => {})
+      .finally(() => setBusy(false))
+  }, [])
+
+  useEffect(run, [run])
+  if (links.length === 0) return null
+
+  return (
+    <div className="mb-6 -mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/40">
+      {links.map((l) => (
+        <span key={l.key} className="flex items-center gap-1.5">
+          <span className={`h-1.5 w-1.5 rounded-full ${l.lastError ? 'bg-red-400' : 'bg-emerald-400'}`} />
+          Includes {l.label} · {l.lastError ? <span className="text-red-400">{l.lastError}</span> : `synced ${ago(l.lastSyncAt)}`}
+        </span>
+      ))}
+      <button onClick={run} disabled={busy} className="text-amber-400 hover:text-amber-300 disabled:opacity-40">
+        {busy ? 'Syncing…' : 'Sync now'}
+      </button>
+    </div>
+  )
+}
+
+// "Cry808" chip on rows copied from a linked hub.
+export function BusinessBadge({ business, className = '' }) {
+  if (!business || business === 'pluggpress') return null
+  return (
+    <span className={`inline-block rounded-full border border-fuchsia-400/40 bg-fuchsia-400/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-fuchsia-300 align-middle ${className}`}>
+      {businessLabel(business)}
+    </span>
+  )
+}
+
+export function BusinessPicker({ value, onChange }) {
+  return (
+    <div className="flex gap-1 border border-white/10 rounded-lg p-1" role="group" aria-label="Business">
+      {BUSINESS_FILTERS.map((b) => (
+        <button
+          key={b.key}
+          onClick={() => onChange(b.key)}
+          className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+            value === b.key ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white'
+          }`}
+        >
+          {b.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // Shared frame for the finance pages: admin header, title, sub-tabs, an action slot.
-export default function FinanceLayout({ title, action, children }) {
+export default function FinanceLayout({ title, action, onSynced, children }) {
   const navigate = useNavigate()
   useEffect(() => {
     if (!adminToken()) navigate('/admin/login')
@@ -45,6 +115,7 @@ export default function FinanceLayout({ title, action, children }) {
               </NavLink>
             ))}
           </nav>
+          <SyncStatus onSynced={onSynced} />
           {children}
         </main>
       </div>

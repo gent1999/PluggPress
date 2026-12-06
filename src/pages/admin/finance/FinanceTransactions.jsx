@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import FinanceLayout, { ErrorNote, inputClass, primaryButton } from './FinanceLayout.jsx'
+import FinanceLayout, { BusinessBadge, BusinessPicker, ErrorNote, inputClass, primaryButton } from './FinanceLayout.jsx'
 import TransactionModal, { editDataFromTransaction } from './TransactionModal.jsx'
 import { adminToken, useAdminLogout } from '../adminAuth.js'
-import { financeApi, label, money, shortDate } from '../../../lib/finance.js'
+import { businessLabel, financeApi, isLinked, label, money, shortDate } from '../../../lib/finance.js'
 
 const TABS = [
   { key: '', label: 'All' },
@@ -32,6 +32,7 @@ export default function FinanceTransactions() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('')
+  const [business, setBusiness] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
   const [expanded, setExpanded] = useState(null)
   const [modal, setModal] = useState(null)
@@ -42,7 +43,7 @@ export default function FinanceTransactions() {
     const token = adminToken()
     if (!token) return
     setLoading(true)
-    Promise.all([financeApi.transactions(token, { ...filters, type: tab }), financeApi.sources(token)])
+    Promise.all([financeApi.transactions(token, { ...filters, type: tab, business }), financeApi.sources(token)])
       .then(([tx, src]) => {
         setRows(tx.transactions)
         setSources(src.sources)
@@ -51,7 +52,7 @@ export default function FinanceTransactions() {
       .catch(fail)
       .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, tab])
+  }, [filters, tab, business])
 
   useEffect(load, [load])
 
@@ -81,6 +82,7 @@ export default function FinanceTransactions() {
   return (
     <FinanceLayout
       title="Transactions"
+      onSynced={load}
       action={
         <button onClick={() => setModal({ mode: 'add', kind: tab || 'income' })} className={primaryButton}>
           + Add transaction
@@ -116,13 +118,14 @@ export default function FinanceTransactions() {
             </button>
           ))}
         </div>
+        <BusinessPicker value={business} onChange={setBusiness} />
       </div>
 
       <div className="mb-6 grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
         <select className={inputClass} value={filters.source_id} onChange={(e) => setFilter({ source_id: e.target.value })} aria-label="Source">
           <option value="" className="bg-[#111]">All sources</option>
           {sources.map((s) => (
-            <option key={s.id} value={s.id} className="bg-[#111]">{s.name}</option>
+            <option key={s.id} value={s.id} className="bg-[#111]">{s.name}{isLinked(s) ? ` (${businessLabel(s.business)})` : ''}</option>
           ))}
         </select>
         <select className={inputClass} value={filters.payment_status} onChange={(e) => setFilter({ payment_status: e.target.value })} aria-label="Status">
@@ -146,7 +149,7 @@ export default function FinanceTransactions() {
         <p className="text-white/40 text-sm">Loading…</p>
       ) : rows.length === 0 ? (
         <div className="border border-white/10 rounded-2xl p-10 text-center">
-          <p className="text-white/40 text-sm">{filtered || tab ? 'Nothing matches these filters.' : 'No transactions yet.'}</p>
+          <p className="text-white/40 text-sm">{filtered || tab || business ? 'Nothing matches these filters.' : 'No transactions yet.'}</p>
         </div>
       ) : (
         <div className="border border-white/10 rounded-2xl overflow-x-auto">
@@ -173,11 +176,23 @@ export default function FinanceTransactions() {
                       <td className="hidden sm:table-cell px-3 py-2.5">
                         <span className={`rounded-full border px-2 py-0.5 text-xs capitalize ${k.badge}`}>{r.kind}</span>
                       </td>
-                      <td className="hidden sm:table-cell px-3 py-2.5 whitespace-nowrap">{r.source_name}</td>
-                      <td className="px-3 py-2.5 max-w-[140px] sm:max-w-[240px] truncate text-white/70">{r.description}</td>
+                      <td className="hidden sm:table-cell px-3 py-2.5 whitespace-nowrap">
+                        {r.source_name} <BusinessBadge business={r.business} className="ml-1" />
+                      </td>
+                      <td className="px-3 py-2.5 max-w-[140px] sm:max-w-[240px] truncate text-white/70">
+                        <BusinessBadge business={r.business} className="sm:hidden mr-1.5" />
+                        {r.description}
+                      </td>
                       <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${k.amount}`}>{k.sign}{money(Math.abs(r.amount))}</td>
                       <td className="hidden sm:table-cell px-3 py-2.5 whitespace-nowrap text-white/50">{statusOf(r)}</td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-right text-xs" onClick={(e) => e.stopPropagation()}>
+                        {isLinked(r) ? (
+                          <span className="text-white/30" title={`Copied from the ${businessLabel(r.business)} finance hub. Change it there and it updates here.`}>
+                            <span className="sm:hidden" aria-hidden="true">🔒</span>
+                            <span className="hidden sm:inline">Edit in {businessLabel(r.business)}</span>
+                          </span>
+                        ) : (
+                          <>
                         {r.kind !== 'payout' && (
                           <button
                             onClick={() => setModal({ mode: 'edit', kind: r.kind, data: editDataFromTransaction(r) })}
@@ -189,6 +204,8 @@ export default function FinanceTransactions() {
                         <button onClick={() => remove(r)} className="text-red-400/70 hover:text-red-400">
                           Delete
                         </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                     {open && (
@@ -196,12 +213,13 @@ export default function FinanceTransactions() {
                         <td colSpan={7} className="px-3 py-3">
                           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-white/50">
                             <span className="sm:hidden">{r.source_name} · {statusOf(r)}</span>
+                            {isLinked(r) && <span className="text-fuchsia-300">From the {businessLabel(r.business)} finance hub (read-only here)</span>}
                             <span>Gross <span className="text-white">{money(r.gross_amount)}</span></span>
                             <span>Fee <span className="text-red-400">{money(r.fee_amount)}</span></span>
                             <span>Net <span className="text-emerald-400">{money(r.net_amount)}</span></span>
                             <span>Payout <span className="text-white/80">{label(r.payout_status)}</span></span>
                             {r.client_name && <span>Client <span className="text-white/80">{r.client_name}</span></span>}
-                            {r.url && (
+                            {/^https?:\/\//i.test(r.url || '') && (
                               <a href={r.url} target="_blank" rel="noreferrer noopener" className="text-amber-400 hover:text-amber-300 break-all">
                                 {r.url}
                               </a>

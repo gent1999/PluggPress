@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import FinanceLayout, { ErrorNote, inputClass, primaryButton, secondaryButton } from './FinanceLayout.jsx'
+import FinanceLayout, { BusinessBadge, ErrorNote, inputClass, primaryButton, secondaryButton } from './FinanceLayout.jsx'
 import { adminToken, useAdminLogout } from '../adminAuth.js'
-import { financeApi, label, money, shortDate } from '../../../lib/finance.js'
+import { businessLabel, financeApi, isLinked, label, money, shortDate } from '../../../lib/finance.js'
 
 const TYPES = ['product_sale', 'guest_post', 'ad_network', 'manual', 'other']
 const FEE_TYPES = ['none', 'percentage', 'fixed']
@@ -149,6 +149,7 @@ export default function FinanceSources() {
   return (
     <FinanceLayout
       title="Revenue sources"
+      onSynced={load}
       action={<button onClick={() => setEditing({ ...BLANK })} className={primaryButton}>+ Add source</button>}
     >
       <ErrorNote>{error}</ErrorNote>
@@ -164,7 +165,7 @@ export default function FinanceSources() {
             <div key={s.id} className="border border-white/10 rounded-2xl p-5 bg-white/[0.02] flex flex-col">
               <div className="mb-2 flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-semibold">{s.name}</h3>
+                  <h3 className="font-semibold">{s.name} <BusinessBadge business={s.business} className="ml-1" /></h3>
                   <p className="text-xs text-white/40 capitalize">{label(s.type)}</p>
                 </div>
                 <span className={`rounded-full border px-2 py-0.5 text-xs capitalize ${STATUS_BADGE[s.status] || STATUS_BADGE.inactive}`}>{s.status}</span>
@@ -183,10 +184,16 @@ export default function FinanceSources() {
                 <span className="text-white/30">
                   {s.entry_count > 0 ? `${s.entry_count} entr${s.entry_count === 1 ? 'y' : 'ies'} · last ${shortDate(s.last_entry_date)}` : ''}
                 </span>
-                <div className="flex gap-4">
-                  <button onClick={() => edit(s)} className="text-amber-400 hover:text-amber-300">Edit</button>
-                  <button onClick={() => remove(s)} className="text-red-400/70 hover:text-red-400">Delete</button>
-                </div>
+                {isLinked(s) ? (
+                  <span className="text-white/30" title={`Copied from the ${businessLabel(s.business)} finance hub. Change it there and it updates here.`}>
+                    Edit in {businessLabel(s.business)}
+                  </span>
+                ) : (
+                  <div className="flex gap-4">
+                    <button onClick={() => edit(s)} className="text-amber-400 hover:text-amber-300">Edit</button>
+                    <button onClick={() => remove(s)} className="text-red-400/70 hover:text-red-400">Delete</button>
+                  </div>
+                )}
               </div>
             </div>
           ))}

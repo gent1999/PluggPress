@@ -19,16 +19,21 @@ async function request(path, { token, method = 'GET', body } = {}) {
   return data
 }
 
+const withQs = (path, params = {}) => {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null))
+  return `${path}${qs.size ? `?${qs}` : ''}`
+}
+
 const ENDPOINT = { income: 'entries', expense: 'expenses', payout: 'payouts' }
 
 export const financeApi = {
-  summary: (token) => request('/summary', { token }),
-  trend: (token, range = 'last12') => request(`/monthly-trend?range=${encodeURIComponent(range)}`, { token }),
-  transactions: (token, filters = {}) => {
-    const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v != null))
-    return request(`/transactions${qs.size ? `?${qs}` : ''}`, { token })
-  },
-  sources: (token) => request('/sources', { token }),
+  // business: '' (everything) | 'pluggpress' | 'cry808'
+  summary: (token, business = '') => request(withQs('/summary', { business }), { token }),
+  trend: (token, range = 'last12', business = '') => request(withQs('/monthly-trend', { range, business }), { token }),
+  transactions: (token, filters = {}) => request(withQs('/transactions', filters), { token }),
+  sources: (token, business = '') => request(withQs('/sources', { business }), { token }),
+  links: (token) => request('/links', { token }),
+  sync: (token) => request('/sync', { token, method: 'POST' }),
   saveSource: (token, data) =>
     data.id
       ? request(`/sources/${data.id}`, { token, method: 'PUT', body: data })
@@ -52,3 +57,23 @@ export const shortDate = (ymd) => {
 }
 
 export const label = (s) => String(s || '').replace(/_/g, ' ')
+
+// Linked businesses: rows copied in from another finance hub (Cry808) are read-only here.
+export const HOME_BUSINESS = 'pluggpress'
+export const BUSINESS_LABEL = { pluggpress: 'PluggPress', cry808: 'Cry808' }
+export const BUSINESS_FILTERS = [
+  { key: '', label: 'All' },
+  { key: 'pluggpress', label: 'PluggPress' },
+  { key: 'cry808', label: 'Cry808' },
+]
+export const businessLabel = (key) => BUSINESS_LABEL[key] || key
+export const isLinked = (row) => !!row?.business && row.business !== HOME_BUSINESS
+
+export const ago = (iso) => {
+  if (!iso) return 'never'
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
+  if (s < 45) return 'just now'
+  if (s < 3600) return `${Math.round(s / 60)} min ago`
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`
+  return `${Math.round(s / 86400)} d ago`
+}

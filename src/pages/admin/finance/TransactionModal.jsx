@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { financeApi, label, money } from '../../../lib/finance.js'
+import { financeApi, isLinked, label, money } from '../../../lib/finance.js'
 import { adminToken } from '../adminAuth.js'
 import { inputClass, primaryButton, secondaryButton } from './FinanceLayout.jsx'
 
@@ -131,7 +131,8 @@ export default function TransactionModal({ mode, kind: initialKind, data: initia
     }
   }
 
-  const sourceOptions = sources.filter((s) => kind === 'payout' || s.status !== 'inactive' || String(s.id) === String(data.source_id))
+  // Sources copied from a linked hub (Cry808) can't be used for PluggPress's own rows.
+  const sourceOptions = sources.filter((s) => !isLinked(s) && (kind === 'payout' || s.status !== 'inactive' || String(s.id) === String(data.source_id)))
   const autoNet = Math.max(0, (+data.gross_amount || 0) - (+data.fee_amount || 0))
 
   return (
