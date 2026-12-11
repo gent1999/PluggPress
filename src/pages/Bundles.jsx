@@ -16,6 +16,14 @@ const PACKAGES = [
     services: ['One dedicated article on Cry808', 'One dedicated article on ArtistHeat', '1–2 day turnaround'],
   },
   {
+    to: '/submit-complete-press',
+    emoji: '📰',
+    kicker: 'Cry808 + ArtistHeat + Genius · Bundle',
+    name: 'Complete Press Bundle',
+    price: '$15',
+    services: ['One dedicated article on Cry808', 'One dedicated article on ArtistHeat', 'A Genius lyrics page, formatted, credited and linked to your artist profile', 'Applicable sales tax added at checkout'],
+  },
+  {
     to: '/submit-cry808-custom-1',
     emoji: '⭐',
     kicker: 'Cry808 · Custom Package',
