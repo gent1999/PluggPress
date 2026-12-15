@@ -45,7 +45,25 @@ export const financeApi = {
       ? request(`/${ENDPOINT[kind]}/${data.id}`, { token, method: 'PUT', body: data })
       : request(`/${ENDPOINT[kind]}`, { token, method: 'POST', body: data }),
   remove: (token, kind, id) => request(`/${ENDPOINT[kind]}/${id}`, { token, method: 'DELETE' }),
+
+  // Referral partners (money PluggPress owes on referred sales).
+  partners: (token) => request('/referral-partners', { token }),
+  partner: (token, id) => request(`/referral-partners/${id}`, { token }),
+  savePartner: (token, data) =>
+    data.id
+      ? request(`/referral-partners/${data.id}`, { token, method: 'PUT', body: data })
+      : request('/referral-partners', { token, method: 'POST', body: data }),
+  removePartner: (token, id) => request(`/referral-partners/${id}`, { token, method: 'DELETE' }),
+  // Attribute any income (also rows synced from Cry808/ArtistHeat/2koveralls); partner null = remove.
+  setReferral: (token, entryId, body) => request(`/entries/${entryId}/referral`, { token, method: 'PUT', body }),
+  recordReferralPayout: (token, partnerId, body) =>
+    request(`/referral-partners/${partnerId}/payouts`, { token, method: 'POST', body }),
+  undoReferralPayout: (token, payoutId) => request(`/referral-payouts/${payoutId}`, { token, method: 'DELETE' }),
+  markCommissionReviewed: (token, id) => request(`/referral-commissions/${id}/reviewed`, { token, method: 'POST' }),
 }
+
+// Commission on the GROSS (before payment fees), rounded to cents -- same as the API.
+export const commissionOf = (gross, rate) => Math.round(Math.round((+gross || 0) * 100) * (+rate || 0) / 100) / 100
 
 export const money = (n) =>
   `$${(+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

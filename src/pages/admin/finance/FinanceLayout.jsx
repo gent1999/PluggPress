@@ -9,10 +9,11 @@ const TABS = [
   { to: '/admin/finance', label: 'Overview', end: true },
   { to: '/admin/finance/transactions', label: 'Transactions' },
   { to: '/admin/finance/sources', label: 'Sources' },
+  { to: '/admin/finance/referrals', label: 'Referrals' },
 ]
 
 const tabClass = ({ isActive }) =>
-  `px-3 py-1.5 rounded-lg text-sm transition-colors ${
+  `px-2.5 sm:px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
     isActive ? 'bg-amber-400 text-black font-semibold' : 'text-white/50 hover:text-white'
   }`
 

@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import FinanceLayout, { BusinessBadge, BusinessPicker, ErrorNote, inputClass, primaryButton } from './FinanceLayout.jsx'
-import TransactionModal, { editDataFromTransaction } from './TransactionModal.jsx'
+import { useSearchParams } from 'react-router-dom'
+import FinanceLayout, { BusinessBadge, BusinessPicker, ErrorNote, inputClass, primaryButton, secondaryButton } from './FinanceLayout.jsx'
+import TransactionModal, { ReferralFields, editDataFromTransaction, referralBody } from './TransactionModal.jsx'
 import { adminToken, useAdminLogout } from '../adminAuth.js'
 import { BUSINESS_TEXT, businessLabel, financeApi, isLinked, label, money, shortDate } from '../../../lib/finance.js'
 
@@ -25,17 +26,69 @@ const statusOf = (r) => {
   return label(r.payment_status)
 }
 
-const NO_FILTERS = { source_id: '', payment_status: '', from: '', to: '' }
+const NO_FILTERS = { source_id: '', referral_partner_id: '', payment_status: '', from: '', to: '' }
+
+// Referral partner of an income row copied from a linked hub (Cry808 …): the row
+// itself stays read-only, the attribution is stored on PluggPress's side.
+function ReferralModal({ row, partners, onClose, onSaved, onUnauthorized }) {
+  const [data, setData] = useState(() => editDataFromTransaction(row))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const set = (patch) => setData((d) => ({ ...d, ...patch }))
+  const save = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await financeApi.setReferral(adminToken(), row.id, referralBody(data))
+      onSaved()
+    } catch (err) {
+      if (err.status === 401) return onUnauthorized()
+      setError(err.message)
+      setSaving(false)
+    }
+  }
+  return (
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-black/80 px-4 py-6" onMouseDown={onClose}>
+      <form onSubmit={save} onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-xl border border-white/10 rounded-2xl bg-[#101014] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <h3 className="font-bold">Referral partner</h3>
+          <button type="button" onClick={onClose} className="text-white/40 hover:text-white text-xl leading-none" aria-label="Close">×</button>
+        </div>
+        <div className="space-y-3 px-5 py-4">
+          <div className="text-sm">
+            <BusinessBadge business={row.business} className="mr-1.5" />
+            <span className="text-white/80">{row.client_name || row.description}</span>
+            <span className="text-white/40"> · {shortDate(row.date)} · {row.source_name}</span>
+            <div className="mt-1 text-xs text-white/40">
+              Gross {money(row.gross_amount)} · fee {money(row.fee_amount)} · net {money(row.net_amount)}.
+              The income itself stays as it is in {businessLabel(row.business)}; only the referral is stored here, so nothing is counted twice.
+            </div>
+          </div>
+          <ReferralFields data={data} set={set} partners={partners} gross={+row.gross_amount || 0} net={+row.net_amount || 0} />
+          {error && <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">{error}</div>}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-white/10 px-5 py-4">
+          <button type="button" onClick={onClose} className={secondaryButton}>Cancel</button>
+          <button type="submit" disabled={saving || data.commission_status === 'settled'} className={primaryButton}>{saving ? 'Saving…' : 'Save'}</button>
+        </div>
+      </form>
+    </div>
+  )
+}
 
 export default function FinanceTransactions() {
   const logout = useAdminLogout()
   const [rows, setRows] = useState([])
   const [sources, setSources] = useState([])
+  const [partners, setPartners] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('')
   const [business, setBusiness] = useState('')
-  const [filters, setFilters] = useState(NO_FILTERS)
+  const [searchParams] = useSearchParams()
+  // ?referral_partner_id= (link from the Referrals page) pre-selects that partner.
+  const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, referral_partner_id: searchParams.get('referral_partner_id') || '' }))
+  const [referralRow, setReferralRow] = useState(null)
   const [expanded, setExpanded] = useState(null)
   const [modal, setModal] = useState(null)
 
@@ -48,10 +101,11 @@ export default function FinanceTransactions() {
     // "Expenses" = operating expenses; "Acquisitions" = expenses classified as acquisition.
     const kind = tab === 'acquisition' ? { type: 'expense', category: 'acquisition' }
       : tab === 'expense' ? { type: 'expense', exclude_category: 'acquisition' } : { type: tab }
-    Promise.all([financeApi.transactions(token, { ...filters, ...kind, business }), financeApi.sources(token)])
-      .then(([tx, src]) => {
+    Promise.all([financeApi.transactions(token, { ...filters, ...kind, business }), financeApi.sources(token), financeApi.partners(token)])
+      .then(([tx, src, ref]) => {
         setRows(tx.transactions)
         setSources(src.sources)
+        setPartners(ref.partners)
         setError('')
       })
       .catch(fail)
@@ -73,7 +127,10 @@ export default function FinanceTransactions() {
   )
 
   const remove = async (r) => {
-    if (!window.confirm(`Delete this ${r.kind}? This can't be undone.`)) return
+    const extra = r.commission_status === 'settled'
+      ? ` Its ${money(r.commission_amount)} referral commission was already paid out to ${r.referral_partner_name}; that stays recorded and will be flagged for review.`
+      : r.commission_status === 'pending' ? ` Its pending ${money(r.commission_amount)} referral commission is cancelled too.` : ''
+    if (!window.confirm(`Delete this ${r.kind}? This can't be undone.${extra}`)) return
     try {
       await financeApi.remove(adminToken(), r.kind, r.id)
       load()
@@ -112,7 +169,7 @@ export default function FinanceTransactions() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 border border-white/10 rounded-lg p-1">
+        <div className="flex gap-1 border border-white/10 rounded-lg p-1 max-w-full overflow-x-auto">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -128,11 +185,17 @@ export default function FinanceTransactions() {
         <BusinessPicker value={business} onChange={setBusiness} />
       </div>
 
-      <div className="mb-6 grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+      <div className="mb-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 items-end">
         <select className={inputClass} value={filters.source_id} onChange={(e) => setFilter({ source_id: e.target.value })} aria-label="Source">
           <option value="" className="bg-[#111]">All sources</option>
           {sources.map((s) => (
             <option key={s.id} value={s.id} className="bg-[#111]">{s.name}{isLinked(s) ? ` (${businessLabel(s.business)})` : ''}</option>
+          ))}
+        </select>
+        <select className={inputClass} value={filters.referral_partner_id} onChange={(e) => setFilter({ referral_partner_id: e.target.value })} aria-label="Referral partner">
+          <option value="" className="bg-[#111]">Any referral partner</option>
+          {partners.map((p) => (
+            <option key={p.id} value={p.id} className="bg-[#111]">{p.name}</option>
           ))}
         </select>
         <select className={inputClass} value={filters.payment_status} onChange={(e) => setFilter({ payment_status: e.target.value })} aria-label="Status">
@@ -191,6 +254,11 @@ export default function FinanceTransactions() {
                       <td className="px-3 py-2.5 max-w-[140px] sm:max-w-[240px] lg:max-w-[360px] 2xl:max-w-[520px] truncate text-white/70" title={r.description}>
                         <BusinessBadge business={r.business} className="sm:hidden mr-1.5" />
                         {r.description}
+                        {r.referral_partner_name && (
+                          <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400/80" title={`Referred by ${r.referral_partner_name}`}>
+                            ref
+                          </span>
+                        )}
                       </td>
                       <td className="hidden xl:table-cell px-3 py-2.5 max-w-[220px] 2xl:max-w-[320px] truncate text-white/50">
                         {r.client_name || r.vendor || '—'}
@@ -198,11 +266,23 @@ export default function FinanceTransactions() {
                       <td className={`px-3 py-2.5 whitespace-nowrap font-semibold ${k.amount}`}>{k.sign}{money(Math.abs(r.amount))}</td>
                       <td className="hidden sm:table-cell px-3 py-2.5 whitespace-nowrap text-white/50">{statusOf(r)}</td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-right text-xs" onClick={(e) => e.stopPropagation()}>
-                        {isLinked(r) ? (
+                        {r.kind === 'expense' && r.referral_payout_id ? (
+                          <span className="text-white/30" title="Created by a referral payout. Undo the payout on the Referrals page if it was a mistake.">
+                            <span className="sm:hidden" aria-hidden="true">🔒</span>
+                            <span className="hidden sm:inline">Referral payout</span>
+                          </span>
+                        ) : isLinked(r) ? (
+                          <>
+                          {r.kind === 'income' && partners.length > 0 && (
+                            <button onClick={() => setReferralRow(r)} className="text-amber-400 hover:text-amber-300 mr-3">
+                              Referral
+                            </button>
+                          )}
                           <span className="text-white/30" title={`Copied from the ${businessLabel(r.business)} finance hub. Change it there and it updates here.`}>
                             <span className="sm:hidden" aria-hidden="true">🔒</span>
                             <span className="hidden sm:inline">Edit in {businessLabel(r.business)}</span>
                           </span>
+                          </>
                         ) : (
                           <>
                         {r.kind !== 'payout' && (
@@ -230,6 +310,17 @@ export default function FinanceTransactions() {
                             <span>Fee <span className="text-red-400">{money(r.fee_amount)}</span></span>
                             <span>Net <span className="text-emerald-400">{money(r.net_amount)}</span></span>
                             <span>Payout <span className="text-white/80">{label(r.payout_status)}</span></span>
+                            {r.referral_partner_name && (
+                              <>
+                                <span>
+                                  Referral <span className="text-amber-400">{r.referral_partner_name}</span>{' '}
+                                  <span className="text-red-400">−{money(r.commission_amount)}</span>{' '}
+                                  ({+r.commission_rate}%{r.commission_manual ? ', adjusted' : ''}, {r.commission_status === 'settled' ? 'paid out' : r.commission_status})
+                                </span>
+                                <span>Net after commission <span className="text-emerald-400">{money(Math.max(0, r.net_amount - r.commission_amount))}</span></span>
+                                {r.commission_review && <span className="text-orange-400">⚠ {r.commission_review}</span>}
+                              </>
+                            )}
                             {r.client_name && <span>Client <span className="text-white/80">{r.client_name}</span></span>}
                             {/^https?:\/\//i.test(r.url || '') && (
                               <a href={r.url} target="_blank" rel="noreferrer noopener" className="text-amber-400 hover:text-amber-300 break-all">
@@ -255,9 +346,22 @@ export default function FinanceTransactions() {
           kind={modal.kind}
           data={modal.data}
           sources={sources}
+          partners={partners}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null)
+            load()
+          }}
+          onUnauthorized={logout}
+        />
+      )}
+      {referralRow && (
+        <ReferralModal
+          row={referralRow}
+          partners={partners}
+          onClose={() => setReferralRow(null)}
+          onSaved={() => {
+            setReferralRow(null)
             load()
           }}
           onUnauthorized={logout}

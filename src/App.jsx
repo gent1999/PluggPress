@@ -16,6 +16,7 @@ import AdminBlogEditor from './pages/admin/AdminBlogEditor.jsx'
 import FinanceOverview from './pages/admin/finance/FinanceOverview.jsx'
 import FinanceTransactions from './pages/admin/finance/FinanceTransactions.jsx'
 import FinanceSources from './pages/admin/finance/FinanceSources.jsx'
+import FinanceReferrals from './pages/admin/finance/FinanceReferrals.jsx'
 import AdminGeniusOrders from './pages/admin/AdminGeniusOrders.jsx'
 import Blog from './pages/Blog.jsx'
 import BlogPost from './pages/BlogPost.jsx'
@@ -43,6 +44,7 @@ export default function App() {
       <Route path="/admin/finance" element={<FinanceOverview />} />
       <Route path="/admin/finance/transactions" element={<FinanceTransactions />} />
       <Route path="/admin/finance/sources" element={<FinanceSources />} />
+      <Route path="/admin/finance/referrals" element={<FinanceReferrals />} />
       <Route path="/admin/genius" element={<AdminGeniusOrders />} />
     </Routes>
   )

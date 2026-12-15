@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { financeApi, isLinked, label, money } from '../../../lib/finance.js'
+import { commissionOf, financeApi, isLinked, label, money } from '../../../lib/finance.js'
 import { adminToken } from '../adminAuth.js'
 import { inputClass, primaryButton, secondaryButton } from './FinanceLayout.jsx'
 
@@ -23,6 +23,7 @@ const blank = (kind) =>
       date: today(), source_id: '', title: '', url: '', client_name: '',
       gross_amount: '', fee_amount: '', net_amount: '',
       payment_status: 'paid', payout_status: 'not_ready', notes: '',
+      referral_partner_id: '', commission_amount: '', commission_status: '',
     },
     expense: {
       date: today(), name: '', category: 'other', amount: '', billing_cycle: 'one_time',
@@ -40,6 +41,12 @@ export function editDataFromTransaction(row) {
       fee_amount: row.fee_amount ?? '', net_amount: row.net_amount ?? '',
       payment_status: row.payment_status || 'pending', payout_status: row.payout_status || 'not_ready',
       notes: row.notes || '',
+      // Referral partner (optional). A hand-adjusted commission is kept as typed.
+      referral_partner_id: row.referral_partner_id || '',
+      original_partner_id: row.referral_partner_id || '',
+      commission_amount: row.commission_manual ? row.commission_amount ?? '' : '',
+      commission_status: row.commission_status || '',
+      commission_rate: row.commission_rate ?? '',
     }
   }
   return {
@@ -75,7 +82,69 @@ const Select = ({ value, onChange, options, render = label }) => (
 )
 
 // Add / edit one transaction. When editing, the kind is fixed (they are separate tables).
-export default function TransactionModal({ mode, kind: initialKind, data: initialData, sources, onClose, onSaved, onUnauthorized }) {
+// Referral partner + commission on an income form. The commission is worked out on
+// the GROSS (before payment fees) and can be adjusted by hand. Once paid out it is locked.
+export function ReferralFields({ data, set, partners, gross, net }) {
+  const settled = data.commission_status === 'settled'
+  const partner = partners.find((p) => String(p.id) === String(data.referral_partner_id))
+  // An existing commission keeps the rate it was recorded with; a new one uses the partner's current rate.
+  const keepsRate = !!data.commission_status && data.commission_rate !== '' && data.commission_rate != null
+    && String(data.referral_partner_id) === String(data.original_partner_id)
+  const rate = keepsRate ? +data.commission_rate : partner ? +partner.commission_rate : 0
+  const auto = partner ? commissionOf(gross, rate) : 0
+  const commission = data.commission_amount !== '' ? +data.commission_amount || 0 : auto
+  const options = partners.filter((p) => p.status === 'active' || String(p.id) === String(data.referral_partner_id))
+  if (partners.length === 0) return null
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Referral partner (optional)">
+          <select
+            className={`${inputClass} disabled:opacity-50`}
+            disabled={settled}
+            value={data.referral_partner_id}
+            onChange={(e) => set({ referral_partner_id: e.target.value, commission_amount: '' })}
+          >
+            <option value="" className="bg-[#111]">None</option>
+            {options.map((p) => (
+              <option key={p.id} value={p.id} className="bg-[#111]">{p.name} ({+p.commission_rate}%)</option>
+            ))}
+          </select>
+        </Field>
+        {partner && (
+          <Field label={`Commission ($) · ${+rate}% of gross`}>
+            <input
+              type="number" step="0.01" min="0"
+              className={`${inputClass} disabled:opacity-50`}
+              disabled={settled}
+              placeholder={auto.toFixed(2)}
+              value={data.commission_amount}
+              onChange={(e) => set({ commission_amount: e.target.value })}
+            />
+          </Field>
+        )}
+      </div>
+      {partner && (
+        <p className="text-[11px] text-white/40">
+          {settled
+            ? 'This commission was already paid out, so it is locked.'
+            : data.commission_amount !== ''
+              ? <>Adjusted by hand (calculated: {money(auto)}). Clear the box to use the calculated amount.</>
+              : <>Calculated on the gross {money(gross)}, before fees. Leave empty to keep it calculated.</>}
+          {' '}Net after commission: <span className="text-emerald-400 font-semibold">{money(Math.max(0, net - commission))}</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+// Request body for the referral part of a save (nothing when it is locked).
+export const referralBody = (data) =>
+  data.commission_status === 'settled'
+    ? {}
+    : { referral_partner_id: data.referral_partner_id || null, commission_amount: data.referral_partner_id ? data.commission_amount : '' }
+
+export default function TransactionModal({ mode, kind: initialKind, data: initialData, sources, partners = [], onClose, onSaved, onUnauthorized }) {
   const [kind, setKind] = useState(initialKind)
   const [data, setData] = useState(initialData || blank(initialKind))
   const [saving, setSaving] = useState(false)
@@ -123,7 +192,9 @@ export default function TransactionModal({ mode, kind: initialKind, data: initia
     if (kind === 'payout' && (!data.source_id || !(+data.amount > 0))) return setError('Pick a source and enter an amount.')
     setSaving(true)
     try {
-      await financeApi.save(adminToken(), kind, data)
+      const { referral_partner_id, commission_amount, commission_status, commission_rate, original_partner_id, ...rest } = data
+      const body = kind === 'income' ? { ...rest, ...referralBody(data) } : rest
+      await financeApi.save(adminToken(), kind, body)
       onSaved()
     } catch (err) {
       if (err.status === 401) return onUnauthorized()
@@ -227,6 +298,13 @@ export default function TransactionModal({ mode, kind: initialKind, data: initia
                 </Field>
               </div>
               <p className="text-[11px] text-white/30">Leave Net empty to use gross minus fee ({money(autoNet)}).</p>
+              <ReferralFields
+                data={data}
+                set={set}
+                partners={partners}
+                gross={+data.gross_amount || 0}
+                net={data.net_amount !== '' ? +data.net_amount || 0 : autoNet}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Payment status">
                   <Select value={data.payment_status} onChange={(v) => set({ payment_status: v })} options={PAYMENT_STATUS} />

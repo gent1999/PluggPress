@@ -235,6 +235,41 @@ function Balances({ balances }) {
   )
 }
 
+// Money PluggPress OWES referral partners (the mirror image of "Waiting for payout").
+function ReferralBalances({ partners, owed, adjustedProfit }) {
+  const shown = partners.filter((p) => p.status === 'active' || p.outstanding > 0)
+  if (shown.length === 0) return null
+  return (
+    <Panel title="Owed to referral partners" right={<Link to="/admin/finance/referrals" className="text-xs text-amber-400 hover:text-amber-300">Referrals →</Link>}>
+      <div className="divide-y divide-white/5">
+        {shown.map((p) => (
+          <div key={p.id} className="px-4 py-3">
+            <div className="mb-1.5 flex justify-between gap-3 text-sm">
+              <span className="font-medium truncate">{p.name}</span>
+              <span className="shrink-0 text-amber-400">{money(p.outstanding)} <span className="text-white/30">/ {money(p.min_payout)} min.</span></span>
+            </div>
+            <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+              <div className={`h-full rounded-full ${p.eligible ? 'bg-emerald-400' : 'bg-amber-400'}`} style={{ width: `${p.progress}%` }} />
+            </div>
+            <div className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-white/40">
+              <span className={p.eligible ? 'text-emerald-400' : ''}>
+                {p.eligible ? 'Ready to pay out' : p.outstanding > 0 ? `${money(p.remaining)} until minimum payout` : 'Nothing owed'}
+              </span>
+              <span>Referred {money(p.referred_gross)} · earned {money(p.lifetime_earned)} · paid {money(p.lifetime_paid)}</span>
+            </div>
+            {p.review_count > 0 && <p className="mt-1 text-xs text-orange-400">⚠ {p.review_count} to review</p>}
+          </div>
+        ))}
+      </div>
+      {owed > 0 && (
+        <p className="border-t border-white/10 px-4 py-2.5 text-xs text-white/40">
+          Adjusted profit after {money(owed)} owed: <span className={`font-semibold ${tone(adjustedProfit)}`}>{signed(adjustedProfit)}</span>
+        </p>
+      )}
+    </Panel>
+  )
+}
+
 function UpcomingCosts({ renewals }) {
   return (
     <Panel title="Upcoming costs (90 days)">
@@ -336,6 +371,12 @@ export default function FinanceOverview() {
           <p className="text-xs text-white/30">
             This month: {money(summary.currentMonthRevenue)} net income (last month {money(summary.lastMonthRevenue)}), minus{' '}
             {money(summary.monthlyExpenses)} in monthly and yearly subscriptions spread per month. {money(summary.pendingRevenue)} of income is still marked pending.
+            {summary.referralOwed > 0 && (
+              <>
+                {' '}Adjusted profit after {money(summary.referralOwed)} owed to referral partners:{' '}
+                <span className={tone(summary.adjustedProfit)}>{signed(summary.adjustedProfit)}</span>.
+              </>
+            )}
           </p>
 
           {!business && summary.byBusiness?.length > 1 && <ByBusiness rows={summary.byBusiness} onPick={setBusiness} />}
@@ -348,6 +389,7 @@ export default function FinanceOverview() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                 <Balances balances={summary.payoutProgressBySource.filter((p) => p.pendingBalance > 0)} />
                 <UpcomingCosts renewals={summary.upcomingRenewals} />
+                <ReferralBalances partners={summary.referralPartners || []} owed={summary.referralOwed || 0} adjustedProfit={summary.adjustedProfit} />
               </div>
             </div>
             <div className="min-w-0 space-y-4">
@@ -381,6 +423,7 @@ export default function FinanceOverview() {
           mode="add"
           kind="income"
           sources={sources}
+          partners={summary?.referralPartners || []}
           onClose={() => setAdding(false)}
           onSaved={() => {
             setAdding(false)
