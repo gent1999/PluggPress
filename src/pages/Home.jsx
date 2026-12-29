@@ -5,6 +5,7 @@ import ServiceCard from '../components/ServiceCard.jsx'
 import Footer from '../components/Footer.jsx'
 import Reviews from '../components/Reviews.jsx'
 import GeniusSection from '../components/GeniusSection.jsx'
+import BundlePopup from '../components/BundlePopup.jsx'
 import cry808Home from '../assets/home/Cry808_Home.png'
 import artistHeatHome from '../assets/home/ArtistHeat_Home.png'
 import koverallsHome from '../assets/home/2KOveralls_Home.jpg'
@@ -194,6 +195,8 @@ export default function Home() {
 
         <Footer />
       </div>
+
+      <BundlePopup />
     </>
   )
 }

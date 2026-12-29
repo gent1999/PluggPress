@@ -70,3 +70,9 @@ body {
 .blog-content table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; display: block; overflow-x: auto; }
 .blog-content th, .blog-content td { border: 1px solid rgb(255 255 255 / 0.1); padding: 0.5em 0.75em; text-align: left; }
 .blog-content iframe { width: 100%; aspect-ratio: 16 / 9; border-radius: 1rem; }
+
+/* 3 in 1 Press Bundle promo (components/BundlePopup.jsx) */
+@keyframes ppPromoIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}

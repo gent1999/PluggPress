@@ -6,6 +6,7 @@ import SubmitCry808 from './pages/SubmitCry808.jsx'
 import SubmitArtistHeat from './pages/SubmitArtistHeat.jsx'
 import SubmitGenius from './pages/SubmitGenius.jsx'
 import Submit2KOveralls from './pages/Submit2KOveralls.jsx'
+import SubmitTriplePress from './pages/SubmitTriplePress.jsx'
 import SubmitDoubleFeature from './pages/SubmitDoubleFeature.jsx'
 import SubmitCry808Custom1 from './pages/SubmitCry808Custom1.jsx'
 import SubmitCompletePress from './pages/SubmitCompletePress.jsx'
@@ -32,6 +33,7 @@ export default function App() {
       <Route path="/submit-artistheat" element={<SubmitArtistHeat />} />
       <Route path="/submit-genius" element={<SubmitGenius />} />
       <Route path="/submit-2koveralls" element={<Submit2KOveralls />} />
+      <Route path="/submit-triple-press" element={<SubmitTriplePress />} />
       <Route path="/submit-double-feature" element={<SubmitDoubleFeature />} />
       <Route path="/submit-cry808-custom-1" element={<SubmitCry808Custom1 />} />
       <Route path="/submit-complete-press" element={<SubmitCompletePress />} />
