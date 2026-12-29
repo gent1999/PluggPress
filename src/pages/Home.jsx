@@ -150,8 +150,8 @@ const SERVICES = [
     accentTextClass: 'text-[#F57818]',
     glowClass: 'bg-[#F57818]',
     borderColor: 'orange',
-    // 2K Overalls takes payment on its own site (Stripe Checkout behind the Get Featured $5 package)
-    buyNowUrl: 'https://2koveralls.com/submit-music',
+    // PluggPress form -> the 2K Overalls backend + its Stripe Checkout (2koveralls.com/submit-music keeps working)
+    buyNowPath: '/submit-2koveralls',
     buyNowLabel: 'Buy Now: $5',
   },
 ]
