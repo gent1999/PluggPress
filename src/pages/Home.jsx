@@ -7,6 +7,7 @@ import Reviews from '../components/Reviews.jsx'
 import GeniusSection from '../components/GeniusSection.jsx'
 import cry808Home from '../assets/home/Cry808_Home.png'
 import artistHeatHome from '../assets/home/ArtistHeat_Home.png'
+import koverallsHome from '../assets/home/2KOveralls_Home.jpg'
 import fernyg342Avatar from '../assets/reviews/fernyg342.jpg'
 import mrdjnyAvatar from '../assets/reviews/mrdjny.jpg'
 
@@ -138,6 +139,21 @@ const SERVICES = [
     buyNowPath: '/submit-artistheat',
     buyNowLabel: 'Buy Now: $5',
   },
+  {
+    name: '2K Overalls',
+    domain: '2koveralls.com',
+    tagline: 'Hip-Hop Database',
+    description: 'Hip-hop news, artist features, and stats.',
+    url: 'https://2koveralls.com',
+    image: koverallsHome,
+    accentClass: 'bg-[#F57818]',
+    accentTextClass: 'text-[#F57818]',
+    glowClass: 'bg-[#F57818]',
+    borderColor: 'orange',
+    // 2K Overalls takes payment on its own site (Stripe Checkout behind the Get Featured $5 package)
+    buyNowUrl: 'https://2koveralls.com/submit-music',
+    buyNowLabel: 'Buy Now: $5',
+  },
 ]
 
 export default function Home() {
@@ -145,7 +161,7 @@ export default function Home() {
     <>
       <Helmet>
         <title>PluggPress — The Hub for Our Music Sites & Services</title>
-        <meta name="description" content="PluggPress is the home base for our music properties and services — Cry808, ArtistHeat, and Genius lyrics + artist profiles." />
+        <meta name="description" content="PluggPress is the home base for our music properties and services — Cry808, ArtistHeat, 2K Overalls, and Genius lyrics + artist profiles." />
       </Helmet>
 
       <div id="top" className="relative isolate min-h-screen bg-[#08080b] text-white">
@@ -154,7 +170,7 @@ export default function Home() {
           <Navbar />
 
           {/* Hero — network + reviews, all above the fold */}
-          <section id="services" className="max-w-6xl mx-auto px-6 pt-6 pb-10">
+          <section id="services" className="max-w-[1240px] mx-auto px-6 pt-6 pb-10">
             <div className="mb-4 max-w-2xl">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400 mb-2">Music media network</p>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
@@ -164,7 +180,7 @@ export default function Home() {
                 Articles, Genius publishing, and targeted promotion for independent artists.
               </p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-3 gap-4">
               {SERVICES.map((s) => (
                 <ServiceCard key={s.name} {...s} />
               ))}
