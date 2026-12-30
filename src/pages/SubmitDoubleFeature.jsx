@@ -254,8 +254,6 @@ export default function SubmitDoubleFeature() {
       <Helmet>
         <title>Double Feature Bundle: Any 2 Publications for $9 | PluggPress</title>
         <meta name="description" content="Pick any two of Cry808, ArtistHeat and 2K Overalls and get a dedicated article on each with one form and one $9 payment, handled securely through Stripe." />
-        {/* Unlisted product: reachable only by its direct URL, kept out of search engines. */}
-        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <Navbar />
 
