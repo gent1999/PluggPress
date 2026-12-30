@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import AdminHeader, { ADMIN_CONTAINER } from './AdminHeader.jsx'
 import { adminEmail, adminToken, useAdminLogout } from './adminAuth.js'
-import { blogApi, renderMarkdown } from '../../lib/blog.js'
+import { BLOG_CATEGORIES, blogApi, renderMarkdown } from '../../lib/blog.js'
 
 const EMPTY = {
   title: '',
@@ -17,6 +17,7 @@ const EMPTY = {
   is_guest_post: false,
   sponsored_links: false,
   tags: '',
+  category: '',
   seo_title: '',
   seo_description: '',
   canonical_url: '',
@@ -320,6 +321,20 @@ export default function AdminBlogEditor() {
 
               {/* Side column */}
               <aside className="space-y-5">
+                <div className="border border-white/10 rounded-xl p-4 space-y-3 bg-white/[0.02]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">Category</p>
+                  <Field label="Blog category" hint="Filters the post on /blog. Optional; uncategorised posts show under all articles only.">
+                    <select className={`${input} cursor-pointer`} value={form.category} onChange={set('category')}>
+                      <option value="" className="bg-[#111116]">No category</option>
+                      {BLOG_CATEGORIES.map((c) => (
+                        <option key={c.slug} value={c.slug} className="bg-[#111116]">
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+
                 <div className="border border-white/10 rounded-xl p-4 space-y-4 bg-white/[0.02]">
                   <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">Cover image</p>
                   <Field label="Image address" hint="Paste a direct image link (https://…jpg/png/webp).">

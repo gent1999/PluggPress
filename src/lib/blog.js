@@ -73,3 +73,23 @@ export const blogApi = {
   update: (token, id, body) => request(`/api/blog/admin/posts/${id}`, { token, method: 'PUT', body }),
   remove: (token, id) => request(`/api/blog/admin/posts/${id}`, { token, method: 'DELETE' }),
 }
+
+// Blog categories (one per post, optional). Slugs match ServerPress routes/blog.js BLOG_CATEGORIES.
+export const BLOG_CATEGORIES = [
+  { slug: 'artist-features', label: 'Artist Features' },
+  { slug: 'music-promotion', label: 'Music Promotion' },
+  { slug: 'genius-lyrics', label: 'Genius & Lyrics' },
+  { slug: 'artist-guides', label: 'Artist Guides' },
+]
+export const categoryLabel = (slug) => BLOG_CATEGORIES.find((c) => c.slug === slug)?.label || ''
+
+// Every published post (list fields only), fetched page by page.
+export async function listAllPosts() {
+  const posts = []
+  for (let page = 1; page <= 40; page++) {
+    const data = await blogApi.list(page, 50)
+    posts.push(...data.posts)
+    if (!data.posts.length || posts.length >= data.total) break
+  }
+  return posts
+}

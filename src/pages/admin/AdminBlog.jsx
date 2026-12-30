@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import AdminHeader, { ADMIN_CONTAINER } from './AdminHeader.jsx'
 import { adminEmail, adminToken, useAdminLogout } from './adminAuth.js'
-import { blogApi, formatDate } from '../../lib/blog.js'
+import { blogApi, categoryLabel, formatDate } from '../../lib/blog.js'
 
 export default function AdminBlog() {
   const navigate = useNavigate()
@@ -100,6 +100,7 @@ export default function AdminBlog() {
                         {post.status === 'published' ? 'Published' : 'Draft'}
                       </span>
                       {post.is_guest_post && <span className="text-purple-400">Guest post</span>}
+                      {post.category && <span className="text-amber-400/80">{categoryLabel(post.category)}</span>}
                       <span>
                         {post.status === 'published' ? formatDate(post.published_at) : `Created ${formatDate(post.created_at)}`}
                       </span>
